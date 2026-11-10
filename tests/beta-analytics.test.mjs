@@ -38,3 +38,8 @@ test('life backup retains records and assets but omits analytics and consent',as
  const tables={records:[{id:'keep-me'}],assets:[],plans:[],reports:[],categories:[],learning:[],settings:[{id:'main',theme:'dark'},{id:BETA_ID,enabled:true,events:[{name:'first_save',count:1}]}]};
  const restored=await parseBackup(await exportBackup(tables));assert.deepEqual(restored.records,tables.records);assert.deepEqual(restored.settings,[tables.settings[0]]);assert.equal(tables.settings.length,2);
 });
+test('app_open and auth_set are counted once enabled and skipped while off',async()=>{
+ const f=fixture();await f.api.load();await f.api.opened();await f.api.authorized();await f.api.flush();assert.equal(f.api.snapshot.count,0);
+ await f.api.consent(true);await f.api.opened();await f.api.opened();await f.api.authorized();
+ assert.equal(f.stored.events.find(e=>e.name==='app_open').count,2);assert.equal(f.stored.events.find(e=>e.name==='auth_set').count,1);
+});

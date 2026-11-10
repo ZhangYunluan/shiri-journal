@@ -166,7 +166,7 @@ function render() {
 }
 async function refresh() {
   state.data = await db.readAll();
-  await beta.load().catch(()=>{});beta.errors(state.data.records).then(()=>beta.flush()).catch(()=>{});
+  await beta.load().catch(()=>{});beta.opened().catch(()=>{});beta.errors(state.data.records).then(()=>beta.flush()).catch(()=>{});
   state.data.categories.sort((a, b) => {
     const rank = (id) => {
       const i = DEFAULT_CATEGORIES.findIndex((c) => c.id === id);

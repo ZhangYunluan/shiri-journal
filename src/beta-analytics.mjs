@@ -2,7 +2,7 @@
 import {requestScope} from './request-scope.mjs';
 export const BETA_ID='beta-analytics-v1';
 export const BETA_CONFIG=Object.freeze({endpoint:''}); // Enable only after separate deployment verification.
-export const EVENTS=['first_save','subsequent_save','report_view','friend_view','sync_error'];
+export const EVENTS=['first_save','subsequent_save','report_view','friend_view','sync_error','app_open','auth_set'];
 export function createBetaAnalytics({read,write,token,endpoint=BETA_CONFIG.endpoint,allowedOrigin,fetcher=globalThis.fetch,now=Date.now}){
   let state={id:BETA_ID,enabled:false,saved:false,events:[],destination:endpoint},loaded=false,chain=Promise.resolve(),flight=null,controller,epoch=0,lastSend=-Infinity,lastPage='',seenErrors=new Set();
   const configured=()=>{try{const u=new URL(endpoint);return u.protocol==='https:'&&u.origin===allowedOrigin&&!u.search&&!u.hash&&!u.username&&!u.password;}catch{return false;}};
@@ -41,6 +41,8 @@ export function createBetaAnalytics({read,write,token,endpoint=BETA_CONFIG.endpo
     async consent(enabled,hasRecords=false){epoch++;controller?.abort();await serial(async()=>{state={id:BETA_ID,enabled:enabled===true,saved:hasRecords,events:[],destination:endpoint};lastPage='';await persist();});},
     clear:()=>serial(async()=>{epoch++;controller?.abort();state.events=[];await persist();}),
     saved:(count=1)=>serial(async()=>{if(!state.enabled||!Number.isInteger(count)||count<1)return;if(!state.saved){increment('first_save');state.saved=true;count--;}if(count)increment('subsequent_save',count);await persist();}),
+    opened:()=>serial(async()=>{if(!state.enabled)return;increment('app_open');await persist();}),
+    authorized:()=>serial(async()=>{if(!state.enabled)return;increment('auth_set');await persist();}),
     page:(page,friendReady=false,{assistantOpen=false}={})=>serial(async()=>{if(!state.enabled)return;const key=assistantOpen&&['reports','plans'].includes(page)?'assistant':page==='friends'&&!friendReady?'friends-loading':page;if(key===lastPage)return;lastPage=key;if(key==='reports')increment('report_view');if(key==='friends'&&friendReady)increment('friend_view');await persist();}),
     errors:rows=>serial(async()=>{const current=new Set();for(const r of rows){if(r.cloudSync?.error&&r.cloudSync.state==='pending'){const key=r.id+':'+r.cloudSync.revision;current.add(key);if(!seenErrors.has(key))increment('sync_error');}}seenErrors=current;if(state.enabled)await persist();}),
     flush,
