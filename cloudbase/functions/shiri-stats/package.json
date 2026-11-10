@@ -1,1 +1,0 @@
-{"name":"shiri-stats","version":"0.8.3","private":true,"main":"index.js","scripts":{"start":"node index.js"},"engines":{"node":">=20"},"dependencies":{"@cloudbase/node-sdk":"^3.0.0"}}

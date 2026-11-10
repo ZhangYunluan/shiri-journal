@@ -15,34 +15,23 @@ function validate(payload,now=Date.now()){
 }
 // Aggregated counters only. Identity is stored as an HMAC digest, never as the raw user id,
 // so counts remain deduplicatable per account while staying impossible to map back to a person.
-let dbHandle;
-function getDb(){
-  if(dbHandle!==undefined)return dbHandle;
-  try{
-    const CloudBase=require('@cloudbase/node-sdk');
-    const options={env:process.env.SHIRI_ENV_ID};
-    if(process.env.SHIRI_TCB_SECRET_ID&&process.env.SHIRI_TCB_SECRET_KEY)options.secretId=process.env.SHIRI_TCB_SECRET_ID,options.secretKey=process.env.SHIRI_TCB_SECRET_KEY;
-    const db=CloudBase.init(options).database();
-    dbHandle={db,inc:db.command.inc};
-  }catch(err){dbHandle=null;}
-  return dbHandle;
-}
+// Persistence goes through the same PostgREST RPC pattern as shiri-ai: CloudBase PostgreSQL,
+// service_role bearer, one rpc call per accepted payload (events already validated above).
 const digestId=sub=>{
   const salt=process.env.SHIRI_METRIC_SALT||'';
   return salt?crypto.createHmac('sha256',salt).update(sub).digest('hex').slice(0,32):'';
 };
-async function persistCounts(digest,data,log){
-  if(!digest)return;
-  const handle=getDb();
-  if(!handle){log('metrics-db-unavailable');return;}
-  const {db,inc}=handle;
-  for(const e of data.events){
-    try{
-      const updated=await db.collection('metrics_counts').where({h:digest,d:e.day,n:e.name})
-        .update({data:{c:inc(e.count),v:data.version,t:Date.now()}});
-      if(!updated)await db.collection('metrics_counts').add({data:{h:digest,d:e.day,n:e.name,c:e.count,v:data.version,t:Date.now()}});
-    }catch(err){log('metrics-db-fail '+err.message);}
-  }
+async function persistCounts(fetcher,config,digest,data,log){
+  if(!digest){log('metrics-salt-missing');return;}
+  if(!config.serviceKey){log('metrics-db-unavailable');return;}
+  try{
+    const response=await fetcher(config.authOrigin+'/v1/rdb/rest/rpc/shiri_metric_upsert',{
+      method:'POST',
+      headers:{Authorization:'Bearer '+config.serviceKey,'Content-Type':'application/json'},
+      body:JSON.stringify({p_h:digest,p_events:data.events,p_v:data.version}),
+      redirect:'error',signal:AbortSignal.timeout(10000)});
+    if(!response.ok)log('metrics-db-fail '+response.status);
+  }catch(err){log('metrics-db-fail '+err.message);}
 }
 function createTelemetryServer(config,{fetcher=globalThis.fetch,log=console.log,now=Date.now}={}){
   const limits=new Map();
@@ -75,7 +64,8 @@ function createTelemetryServer(config,{fetcher=globalThis.fetch,log=console.log,
       if(limits.has(user.sub)||limits.size>=5000)return finish(429);
       limits.set(user.sub,time+60000);
       log(JSON.stringify(data)); // Only allowlisted counts, never user/token/content/request objects.
-      await persistCounts(digestId(user.sub),data,log); // Best-effort; failure is logged, never breaks the 204.
+      // Best-effort persistence: a missing key, broken sink or throwing logger must never break the 204.
+      try{await persistCounts(fetcher,config,digestId(user.sub),data,log);}catch{try{log('metrics-db-fail');}catch{}}
       finish(204);
     }catch{if(!res.headersSent)finish(503);else res.destroy();}
     finally{req.resume();}
@@ -84,6 +74,6 @@ function createTelemetryServer(config,{fetcher=globalThis.fetch,log=console.log,
 if(require.main===module){
   const env=process.env.SHIRI_ENV_ID||'';
   if(!/^[A-Za-z0-9-]{3,80}$/.test(env))throw Error('Set SHIRI_ENV_ID');
-  createTelemetryServer({authOrigin:`https://${env}.api.tcloudbasegateway.com`,origins:(process.env.SHIRI_ALLOWED_ORIGINS||'https://localhost').split(',').map(s=>s.trim()),corsOwner:process.env.SHIRI_CORS_OWNER||'gateway'}).listen(9000,'0.0.0.0');
+  createTelemetryServer({authOrigin:`https://${env}.api.tcloudbasegateway.com`,serviceKey:process.env.SHIRI_METRIC_SERVICE_KEY||'',origins:(process.env.SHIRI_ALLOWED_ORIGINS||'https://localhost').split(',').map(s=>s.trim()),corsOwner:process.env.SHIRI_CORS_OWNER||'gateway'}).listen(9000,'0.0.0.0');
 }
-module.exports={validate,createTelemetryServer};
+module.exports={validate,createTelemetryServer,digestId,persistCounts};
