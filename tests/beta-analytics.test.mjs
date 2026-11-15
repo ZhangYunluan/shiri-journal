@@ -1,8 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {createBetaAnalytics,BETA_ID} from '../src/beta-analytics.mjs';
+import {createBetaAnalytics,BETA_ID,APP_VERSION} from '../src/beta-analytics.mjs';
 import {exportBackup,parseBackup} from '../src/backup.mjs';
-function fixture(extra={}){let stored,calls=0,time=Date.parse('2026-10-18T12:00:00Z');const api=createBetaAnalytics({read:async()=>stored,write:async s=>{stored=s;},token:async()=>'user-token',now:()=>time,fetcher:async()=>{calls++;return new Response(null,{status:204});},...extra});return {api,get stored(){return stored;},get calls(){return calls;},advance:()=>{time+=61000;}};}
+function fixture(extra={}){let stored,calls=0,time=Date.parse('2026-10-18T12:00:00Z');const api=createBetaAnalytics({read:async()=>stored,write:async s=>{stored=s;},token:async()=>'user-token',now:()=>time,fetcher:async()=>{calls++;return new Response(null,{status:204});},...extra});return {api,get stored(){return stored;},get calls(){return calls;},advance:()=>{time+=61000;},jump:ms=>{time+=ms;}};}
 test('default off and local-only consent never transmit data',async()=>{
  const f=fixture();await f.api.load();await f.api.saved();await f.api.page('reports');await f.api.flush();assert.equal(f.api.snapshot.count,0);
  await f.api.consent(true);await f.api.saved(30);await f.api.page('reports');await f.api.page('reports');await f.api.flush();
@@ -38,8 +38,37 @@ test('life backup retains records and assets but omits analytics and consent',as
  const tables={records:[{id:'keep-me'}],assets:[],plans:[],reports:[],categories:[],learning:[],settings:[{id:'main',theme:'dark'},{id:BETA_ID,enabled:true,events:[{name:'first_save',count:1}]}]};
  const restored=await parseBackup(await exportBackup(tables));assert.deepEqual(restored.records,tables.records);assert.deepEqual(restored.settings,[tables.settings[0]]);assert.equal(tables.settings.length,2);
 });
-test('app_open and auth_set are counted once enabled and skipped while off',async()=>{
+test('app_open counts one page session, not every data refresh',async()=>{
  const f=fixture();await f.api.load();await f.api.opened();await f.api.authorized();await f.api.flush();assert.equal(f.api.snapshot.count,0);
- await f.api.consent(true);await f.api.opened();await f.api.opened();await f.api.authorized();
- assert.equal(f.stored.events.find(e=>e.name==='app_open').count,2);assert.equal(f.stored.events.find(e=>e.name==='auth_set').count,1);
+ await f.api.consent(true);await f.api.opened();await f.api.opened();await f.api.opened();await f.api.authorized();
+ assert.equal(f.stored.events.find(e=>e.name==='app_open').count,1);assert.equal(f.stored.events.find(e=>e.name==='auth_set').count,1);
+});
+test('returning after a long background gap is a new session; short gaps are not',async()=>{
+ const f=fixture();await f.api.load();await f.api.consent(true);await f.api.opened();
+ assert.equal(f.stored.events.find(e=>e.name==='app_open').count,1);
+ await f.api.visible(true);f.jump(5*60*1000);await f.api.visible(false);
+ assert.equal(f.stored.events.find(e=>e.name==='app_open').count,1);
+ await f.api.visible(true);f.jump(31*60*1000);await f.api.visible(false);
+ assert.equal(f.stored.events.find(e=>e.name==='app_open').count,2);
+});
+test('no account session keeps counters local and retries after sign-in',async()=>{
+ let signedIn=false,requests=[];
+ const f=fixture({endpoint:'https://cloud.example/telemetry',allowedOrigin:'https://cloud.example',canUpload:()=>signedIn,token:async()=>signedIn?'user-token':null,
+   fetcher:async(url,options)=>{requests.push(options);return new Response(null,{status:204});}});
+ await f.api.load();await f.api.consent(true);await f.api.opened();await f.api.saved();await f.api.flush();
+ assert.equal(f.api.snapshot.uploadable,false);assert.equal(requests.length,0);assert.equal(f.api.snapshot.count,2);
+ signedIn=true;assert.equal(f.api.snapshot.uploadable,true);
+ await f.api.flush();
+ assert.equal(requests.length,1);assert.equal(f.api.snapshot.count,0);
+});
+test('a rejected token never breaks the local queue',async()=>{
+ const f=fixture({endpoint:'https://cloud.example/telemetry',allowedOrigin:'https://cloud.example',token:async()=>{throw Error('offline');}});
+ await f.api.load();await f.api.consent(true);await f.api.opened();await f.api.flush();
+ assert.equal(f.api.snapshot.count,1);assert.equal(f.calls,0);
+});
+test('telemetry reports the real app version in plain x.y.z form',async()=>{
+ let body;const f=fixture({endpoint:'https://cloud.example/telemetry',allowedOrigin:'https://cloud.example',
+   fetcher:async(url,options)=>{body=JSON.parse(options.body);return new Response(null,{status:204});}});
+ await f.api.load();await f.api.consent(true);await f.api.saved();await f.api.flush();
+ assert.equal(body.version,APP_VERSION);assert.match(body.version,/^\d{1,3}\.\d{1,3}\.\d{1,3}$/);assert.notEqual(body.version,'0.6.1');
 });

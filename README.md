@@ -1,7 +1,8 @@
 <p align="center"><img src="favicon.svg" width="64" alt="拾日"></p>
 <h1 align="center">拾日 · Shiri</h1>
 <p align="center">记录生活，认识自己，让重要的人自然了解彼此。</p>
-<p align="center"><a href="README.en.md">English</a> · <a href="#三分钟体验">快速体验</a> · <a href="docs/SETUP.md">开发与部署</a> · <a href="CONTRIBUTING.md">参与贡献</a></p>
+<p align="center"><strong>简体中文</strong> · <a href="README.en.md">English</a> · <a href="#三分钟体验">快速体验</a> · <a href="docs/SETUP.md">开发与部署</a> · <a href="CONTRIBUTING.md">参与贡献</a></p>
+<p align="center">Local-first life journal, private by default. <a href="README.en.md">Read in English →</a></p>
 
 把相册里零散的日常，变成可以回看的生活。
 
@@ -56,7 +57,7 @@ APK 请从本仓库发布者实际上传的 **Releases** 获取；当前文档�
 
 好友访问由服务端认证、RLS 与授权范围共同限制。撤销授权后，后续服务端请求应被拒绝；对方已经看到、截图或保存过的内容无法远程收回。
 
-「问问拾日」仅在服务已配置、用户同意并主动选择摘要后按需请求模型。模型密钥留在服务端。公开源码默认云配置为空，演示禁止外部连接。正式 APP 使用前应备份本地数据，并阅读运营者提供的隐私说明。[安全边界](SECURITY.md)
+「问问拾日」仅在服务已配置、用户在本机会话内同意一次数据处理后按需请求模型：默认自动附带最近 14 天内最多 20 条已保存片刻的摘要，可在输入框旁「+」里查看或临时关闭；私人日记、未审核素材、已排除内容、原图与位置始终不发送。改变附带范围会重新征求同意。模型密钥留在服务端。公开源码默认云配置为空，演示禁止外部连接。正式 APP 使用前应备份本地数据，并阅读运营者提供的隐私说明。[安全边界](SECURITY.md)
 
 ## 工程结构
 

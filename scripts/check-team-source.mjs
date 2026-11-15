@@ -18,5 +18,17 @@ for(const file of files){
 }
 const required=['docs/local-ai.md','docs/life-product.md','docs/life-storage.md','docs/mobile-use.md','docs/国内上线注册指引.md','docs/friends-autocollect.md','docs/cloudbase-deployment.md','docs/cloudbase-social-deployment.md','docs/DEPLOY_NICKNAME_SEARCH.md','social-server/server.mjs','social-server/store.mjs','AGENTS.md','TEAM_GUIDE.md'];
 for(const file of required)if(!files.includes(file))failures.push({file,reason:'build/test/team source missing from Git'});
+// Release version drift guard, independent of the Git index so it also protects
+// freshly added files. package.json is the single source of truth.
+try{
+  const pkg=JSON.parse(await readFile('package.json','utf8'));
+  const analytics=await readFile('src/beta-analytics.mjs','utf8');
+  const gradle=await readFile('android-shell/android/app/build.gradle','utf8');
+  const declared=analytics.match(/^export const APP_VERSION='([^']*)';$/m)?.[1];
+  if(!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(pkg.version||''))failures.push({file:'package.json',reason:'version must be plain x.y.z'});
+  if(declared!==pkg.version)failures.push({file:'src/beta-analytics.mjs',reason:'APP_VERSION drifted from package.json'});
+  if(!gradle.includes(`versionName "${pkg.version}-release"`))failures.push({file:'android-shell/android/app/build.gradle',reason:'versionName drifted from package.json'});
+  if(!/versionCode \d+/.test(gradle))failures.push({file:'android-shell/android/app/build.gradle',reason:'versionCode missing'});
+}catch(error){failures.push({file:'package.json',reason:'version consistency check failed: '+error.message});}
 console.log(JSON.stringify({filesChecked:files.length,findings:failures,scope:'selected Git files only; not image OCR, archives, cloud settings or complete history'},null,2));
 if(failures.length)process.exitCode=1;

@@ -2,11 +2,13 @@
 
 **Keep your moments. Look back on your life. Stay close to the people who matter.**
 
-[简体中文](README.md) · [Setup](docs/SETUP.md) · [Contributing](CONTRIBUTING.md)
+**[English](README.en.md) · [简体中文](README.md)** · [Setup](docs/SETUP.md) · [Contributing](CONTRIBUTING.md)
 
 ![Shiri overview with synthetic demo records](docs/images/overview.png)
 
-Shiri is an early-stage personal life journal built with HTML, CSS, JavaScript and Capacitor. Review photos, save meaningful moments, and revisit them through a calendar, daily feelings and evidence-based rule summaries. Close friends can view moments within the access scope you explicitly grant.
+Shiri is a local-first life journal for Android. Unreviewed photos, private diaries and personal reflections stay on the device by default; only moments you explicitly approve can be shared with close friends. No streaks, no scores, no pressure to post.
+
+Built with HTML, CSS, JavaScript and Capacitor. Review photos in batches, save meaningful moments, then revisit them through a calendar, optional daily feelings and evidence-based rule summaries. Friend timelines are gated by server-side permissions.
 
 ## Try locally
 
@@ -27,13 +29,13 @@ Open http://127.0.0.1:4188/ . The demo reuses real UI and review/report logic wi
 - Local moment storage, offline retry and authorized friend synchronization after saving.
 - Calendar, optional daily feelings, photo recall and day/week/month/year rule reports.
 - CloudBase email verification, private media access and permission-controlled friend timelines.
-- Optional server-side AI integration using user-approved structured summaries.
+- Optional server-side AI chat with one-time consent and automatically attached summaries of recently saved moments.
 
 Version 0.8.3-release, Android code 29. Android is in early testing. iOS source exists but has not been built with Xcode or validated on a device. Native HarmonyOS NEXT is at assessment stage.
 
 ## Privacy boundary
 
-Unreviewed materials, private diaries, daily feelings and personal reports remain local by default. Saved friend-visible moments may synchronize text and processed photos to CloudBase under explicit access rules. Revocation blocks subsequent authorized server requests, but cannot erase content someone already saw or copied. AI requests require configured services and consent. Public source defaults are blank. This project makes no end-to-end-encryption claim.
+Unreviewed materials, private diaries, daily feelings and personal reports remain local by default. Saved friend-visible moments may synchronize text and processed photos to CloudBase under explicit access rules. Revocation blocks subsequent authorized server requests, but cannot erase content someone already saw or copied. AI requests require configured services and a session-level consent. By default they carry only structured summaries of up to 20 saved moments from the last 14 days; private diaries, unreviewed or excluded material, original photos and location are never sent. The reference scope can be switched off in the + panel. Public source defaults are blank. This project makes no end-to-end-encryption claim.
 
 Deploy full services to your own CloudBase environment and keep server credentials out of clients. Read [setup](docs/SETUP.md), [security](SECURITY.md) and [verification limits](docs/PUBLIC_VERIFICATION.md). Android debug builds use a separate application ID and cannot update the official release build.
 

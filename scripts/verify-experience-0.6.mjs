@@ -9,7 +9,9 @@ try{
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
  let offline=false,aiCalls=0;const origin='http://127.0.0.1:4199';
  await context.route('**/*',async route=>{
-  const url=new URL(route.request().url());if(url.origin===origin)return route.continue();
+  const url=new URL(route.request().url());
+  // Preview HTML ships a strict CSP; allow mocked HTTPS auth/AI endpoints in this isolated test.
+  if(url.origin===origin&&(url.pathname==='/'||url.pathname==='/index.html')){const response=await route.fetch();let body=await response.text();body=body.replace(/connect-src 'self' blob:/,"connect-src 'self' blob: https:");return route.fulfill({response,body});}if(url.origin===origin)return route.continue();
   if(url.pathname.includes('assistant'))aiCalls++;
   if(offline)return route.abort();
   let data={};
@@ -21,10 +23,10 @@ try{
   return route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
  });
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(origin+'/#plans');await page.waitForSelector('[data-cloud-form="send"]');
+ await page.goto(origin+'/#plans');await page.waitForSelector('.later-login summary');await page.locator('.later-login summary').click();await page.waitForSelector('[data-cloud-form="send"]');
  assert.equal(await page.locator('[data-action="new-plan"]').count(),0);
  await page.locator('[name="email"]').fill('fixture@example.invalid');await page.locator('[data-cloud-form="send"] button').first().click();
- await page.locator('[name="code"]').fill('123456');await page.locator('[data-cloud-form="verify"] button').click();
+ if(await page.locator('.later-login').getAttribute('open')===null)await page.locator('.later-login summary').click();await page.locator('[name="code"]').fill('123456');await page.locator('[data-cloud-form="verify"] button').click();
  await page.waitForSelector('[data-action="new-plan"]');
  await page.evaluate(async()=>{
   const db=await import('/src/db.mjs'),{localDate,addDays}=await import('/src/core.mjs');const {categories}=await db.readAll();
@@ -40,27 +42,29 @@ try{
   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'home width '+width);
  }
  await page.setViewportSize({width:390,height:844});await page.screenshot({path:'docs/experience-0.6-home.png',fullPage:true});
- await page.goto(origin+'/#library');await page.locator('[data-action="library-status"][data-id="confirmed"]').click();assert.ok(await page.locator('.asset-photo').count());
+ await page.goto(origin+'/#library');if(await page.locator('.filter-drawer').getAttribute('open')===null)await page.locator('.filter-drawer summary').click();await page.locator('[data-action="library-status"][data-id="confirmed"]').click();assert.ok(await page.locator('.asset-photo').count());
  await page.evaluate(()=>document.documentElement.dataset.theme='light');await page.screenshot({path:'docs/experience-0.6-library-light.png',fullPage:true});
  await page.goto(origin+'/#settings');await page.locator('#usage-guide summary').click();assert.match(await page.locator('#usage-guide').innerText(),/保存片刻[\s\S]*好友[\s\S]*隐私/);
- await page.goto(origin+'/#plans');await page.click('[data-action="suggest-plans"]');
- assert.match(await page.locator('.planning-review').innerText(),/最近生活观察[\s\S]*值得关注的变化/);
- assert.equal(await page.locator('.plan-row').count(),1);const before=await page.locator('.suggestion-row').count();
- await page.locator('[data-action="adopt-suggestion"]').first().click();await page.waitForFunction(()=>document.querySelectorAll('.plan-row').length===2);
- assert.equal(await page.locator('.suggestion-row').count(),before-1);
- await page.locator('[data-action="edit-suggestion"]').first().click();await page.locator('#plan-form [name="title"]').fill('自己修改的下一步');await page.locator('#plan-form button[type="submit"]').click();await page.waitForFunction(()=>document.querySelectorAll('.plan-row').length===3);
- if(await page.locator('[data-action="ignore-suggestion"]').count())await page.locator('[data-action="ignore-suggestion"]').first().click();
- await page.click('[data-action="assistant-toggle"]');assert.match(await page.locator('.assistant-panel').innerText(),/尚未接通/);
- await page.locator('.assistant-records summary').click();await page.locator('[data-assistant-record]').first().check();
- await page.locator('.assistant-preview summary').click();assert.match(await page.locator('.assistant-summary').innerText(),/散步/);
+ await page.goto(origin+'/#plans');
+ assert.equal(await page.locator('[data-action="suggest-plans"]').count(),0);
+ assert.equal(await page.locator('[data-action="assistant-plan"]').count(),0);
+ assert.equal(await page.locator('[data-action="assistant-toggle"]').count(),1);
+ assert.equal(await page.locator('.planning-review').count(),0);
+ await page.click('[data-action="assistant-toggle"]');
+ assert.equal(await page.locator('.assistant-panel').count(),1);
+ assert.equal(await page.locator('[data-action="assistant-plus"]').count(),1);
+ assert.equal(await page.locator('[data-action="assistant-consent"]').count(),1);
+ await page.locator('[data-action="assistant-plus"]').click();
+ await page.locator('.assistant-preview summary').click();
+ assert.match(await page.locator('.assistant-summary').innerText(),/散步|本次不附带/);
  assert.ok(await page.locator('#assistant-form button[type="submit"]').isDisabled());assert.equal(aiCalls,0);
  for(const width of [320,390,430]){await page.setViewportSize({width,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),'planning width '+width);}
  await page.setViewportSize({width:390,height:844});await page.locator('#assistant-form textarea').focus();await page.screenshot({path:'docs/experience-0.6-plans.png',fullPage:true});
- offline=true;await page.reload();await page.waitForSelector('[data-action="new-plan"]');assert.equal(await page.locator('.plan-row').count(),3);
+ offline=true;await page.reload();await page.waitForSelector('[data-action="new-plan"]');assert.equal(await page.locator('.plan-row').count(),1);
  await page.goto(origin+'/#friends');await page.waitForSelector('[data-cloud-auth="logout"]');assert.match(await page.locator('#main').innerText(),/离线记录模式/);
  offline=false;await page.click('[data-cloud-auth="restore"]');await page.waitForSelector('[data-cloud-auth="edit-name"]');
- await page.click('[data-cloud-auth="logout"]');await page.waitForSelector('[data-cloud-form="send"]');
+ await page.click('[data-cloud-auth="logout"]');await page.waitForSelector('.later-login summary');if(await page.locator('.later-login').getAttribute('open')===null)await page.locator('.later-login summary').click();await page.waitForSelector('[data-cloud-form="send"]');
  assert.equal(await page.locator('.nav-link').count(),0);
- assert.deepEqual(errors,[]);console.log('PASS: login gate, mocked OTP, home widths, local guide, explicit suggestion adoption/ignore, assistant privacy selection/unconfigured no requests, offline restore, online restore and logout.');
+ assert.deepEqual(errors,[]);console.log('PASS: login gate, mocked OTP, home widths, local guide, retired rule suggestions, merged AI entry, automatic context preview, offline restore, online restore and logout.');
 }finally{await browser.close();}
 process.exit(0);

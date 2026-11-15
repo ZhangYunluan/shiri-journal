@@ -21,7 +21,6 @@ import {
   inRange,
   makeReport,
   suggestCategory,
-  planningReview,
   reminderDue,
   validDate,
   extractFields,
@@ -58,7 +57,7 @@ const state = {
   period: "day",
   reportStyle: "brief",
   horizon: "week",
-  planning:null,guideOpen:false,assistantOpen:false,assistantSelected:[],assistantQuestion:"",assistantConsent:false,assistantAnswer:"",assistantHistory:[],assistantMode:"chat",assistantGoals:"",assistantError:"",assistantBusy:false,assistantReady:false,
+  guideOpen:false,assistantOpen:false,assistantQuestion:"",assistantConsent:false,assistantAnswer:"",assistantHistory:[],assistantMode:"chat",assistantGoals:"",assistantError:"",assistantBusy:false,assistantReady:false,assistantIncludeRecords:true,assistantPlusOpen:false,
   categoryFocus: "all",
   filterCategory: "all",
   filterStatus: "all",
@@ -95,12 +94,19 @@ const chatLayout=createChatLayout();
 installDialogLayout();
 photoGuide=createPhotoOnboarding({canShow:()=>workspaceReady&&social.canUseLocal&&!state.busy,enable:()=>collector.enable(),onGranted:()=>collector.start(),toast});
 state.assistantReady=assistant.configured;
-const beta=createBetaAnalytics({read:()=>db.get('settings',BETA_ID),write:row=>db.put('settings',row),token:()=>social.assistantToken(),allowedOrigin:serviceOrigin});
-function betaPanel(){const b=beta.snapshot;return `<section class="panel settings-section" id="beta-privacy"><h2>帮助改善内测体验</h2><p class="small muted">默认关闭。开启后，仅统计首次保存、后续保存、复盘查看、好友近况查看及同步错误的次数与日期；不记录照片、日记、心情正文、好友 ID 或错误详情。首次保存指本账号在本机首次保存，不代表全平台新用户。</p><p class="small muted">${b.configured?'统计发送到拾日腾讯云服务，以当前登录会话验证身份；统计正文不含账号标识。网络服务可能保留访问日志。仅管理员可通过云控制台查看，统计保留不超过 30 天。':'统计后端尚未部署：本版本仅在本机保留最近 30 天计数，不上传。接通云端前将重新征求同意。'}</p><label class="field"><span><input type="checkbox" id="beta-consent" ${b.enabled?'checked':''}> 自愿参与内测统计</span></label><p class="small muted">本机待处理 ${b.count} 次操作。关闭即清除本机计数并停止采集；不会影响任何生活记录。</p><button class="button ghost small-button" data-action="beta-clear">清除本机统计</button></section>`;}
+const beta=createBetaAnalytics({read:()=>db.get('settings',BETA_ID),write:row=>db.put('settings',row),token:()=>social.analyticsToken(),canUpload:()=>social.analyticsAvailable,allowedOrigin:serviceOrigin});
+function betaPanel(){
+  const b=beta.snapshot;
+  const delivery=!b.enabled?'开启后仅记录上述次数与日期；未登录时只保存在这台手机，登录账号后才会上传。'
+    :!b.configured?'统计后端尚未部署：本版本仅在本机保留最近 30 天计数，不上传。接通云端前将重新征求同意。'
+    :b.uploadable?'正在发送到拾日腾讯云服务，以当前登录会话验证身份；统计正文不含账号标识。网络服务可能保留访问日志。仅管理员可通过云控制台查看，统计保留不超过 30 天。'
+    :'已开启，但当前未登录账号：计数只保存在这台手机，不会上传。登录后会自动补发；若一直不登录，数据永远不会离开本机。';
+  return `<section class="panel settings-section" id="beta-privacy"><h2>帮助改善内测体验</h2><p class="small muted">默认关闭。开启后，仅统计打开应用、首次保存、后续保存、复盘查看、好友近况查看、同步错误及账号设置的次数与日期；不记录照片、日记、心情正文、好友 ID 或错误详情。首次保存指本账号在本机首次保存，不代表全平台新用户。</p><p class="small muted">${delivery}</p><label class="field"><span><input type="checkbox" id="beta-consent" ${b.enabled?'checked':''}> 自愿参与内测统计</span></label><p class="small muted">本机待处理 ${b.count} 次操作。关闭即清除本机计数并停止采集；不会影响任何生活记录。</p><button class="button ghost small-button" data-action="beta-clear">清除本机统计</button></section>`;
+}
 
 // Open local data only after the existing account session has been restored.
 function accessChanged(){
-  if(!social.canUseLocal){workspaceReady=false;photoGuide?.stop();assistant.clear();chatLayout.reset();state.assistantPendingId=null;state.assistantContextStart=0;state.assistantBusy=false;state.assistantHistory=[];state.assistantAnswer='';state.assistantSelected=[];state.assistantQuestion='';state.assistantGoals='';state.assistantConsent=false;render();return;}
+  if(!social.canUseLocal){workspaceReady=false;photoGuide?.stop();assistant.clear();chatLayout.reset();state.assistantPendingId=null;state.assistantContextStart=0;state.assistantBusy=false;state.assistantHistory=[];state.assistantAnswer='';state.assistantQuestion='';state.assistantGoals='';state.assistantConsent=false;state.assistantIncludeRecords=true;state.assistantPlusOpen=false;state.assistantError='';render();return;}
   if(workspaceReady){if(state.view==='friends')render();return;}
   if(workspaceOpening)return;
   workspaceOpening=(async()=>{
@@ -140,7 +146,7 @@ function render() {
     // Closed dialogs cannot leave private content exposed after a revoked session.
     document.querySelectorAll('dialog[open]').forEach(dialog=>dialog.close());
     $('#main').innerHTML=social.canUseLocal?'<p role="status">正在打开你的本机生活记录…</p>':social.loginPanel();
-    document.title='登录 · 拾日';return;
+    document.title='拾日 · 开始记录';return;
   }
   const c = views.chrome(state);
   const recallKey=state.period+'|'+state.reportDate;if(state.recallKey!==recallKey){state.recallKey=recallKey;state.recallLimit=24;}
@@ -167,6 +173,8 @@ function render() {
 async function refresh() {
   state.data = await db.readAll();
   await beta.load().catch(()=>{});beta.opened().catch(()=>{});beta.errors(state.data.records).then(()=>beta.flush()).catch(()=>{});
+  state.betaEnabled=beta.snapshot.enabled;
+  try{state.betaDismissed=localStorage.getItem('shiri-beta-invite-dismissed')==='1';}catch{state.betaDismissed=false;}
   state.data.categories.sort((a, b) => {
     const rank = (id) => {
       const i = DEFAULT_CATEGORIES.findIndex((c) => c.id === id);
@@ -704,6 +712,8 @@ const actions = {
     await changed();if(rows.length)savedFeedback(before,rows);
   },
   'beta-clear':async()=>{await beta.clear();render();toast('本机统计已清除。');},
+  'beta-invite-open':()=>{location.hash='#settings';toast('在「帮助改善内测体验」里勾选即可，随时可关。');setTimeout(()=>document.getElementById('beta-privacy')?.scrollIntoView({block:'center'}),120);},
+  'beta-invite-later':()=>{try{localStorage.setItem('shiri-beta-invite-dismissed','1');}catch{}state.betaDismissed=true;render();},
   'photo-location':async()=>{
     const current=editing,field=$('#record-form [name="location"]');if(!current?.id?.startsWith('native:')||!field)return;
     const before=field.value;
@@ -914,28 +924,17 @@ const actions = {
   },
   horizon: (el) => {
     state.horizon = el.dataset.id;
-    state.planning=null;
     render();
   },
   "new-plan": () => openPlan(),
   "edit-plan": (el) => openPlan(el.dataset.id),
-  "suggest-plans": () => {
-    state.planning=planningReview(state.data.records,state.data.categories,state.horizon,localDate(),state.data.plans);render();
-  },
-  "adopt-suggestion": async el=>{
-    const p=state.planning?.suggestions.find(p=>p.key===el.dataset.key);if(!p)return;
-    if(state.data.plans.some(old=>old.suggestionKey===p.key))return;
-    await db.put('plans',{...p,suggestionKey:p.key,id:uid(),order:state.data.plans.length,createdAt:new Date().toISOString()});await changed('已加入计划，随时可以编辑。');
-  },
-  "edit-suggestion": el=>{const p=state.planning?.suggestions.find(p=>p.key===el.dataset.key);if(p)openPlan(null,p);},
-  "ignore-suggestion": async el=>{
-    const old=state.data.settings.find(r=>r.id==='planning-dismissed')?.keys||[];
-    await db.put('settings',{id:'planning-dismissed',keys:[...new Set([...old,el.dataset.key])].slice(-100)});await changed('已忽略，不会加入计划。');
-  },
   guide:()=>{state.guideOpen=true;if(state.view!=='settings')location.hash='settings';else render();requestAnimationFrame(()=>document.querySelector('#usage-guide')?.scrollIntoView({block:'start'}));},
-  "assistant-toggle":()=>{state.assistantMode="chat";state.assistantOpen=!state.assistantOpen;render();},
-  "assistant-plan":()=>{state.assistantOpen=true;state.assistantMode="plan";state.assistantQuestion="请根据我授权的记录和目标给出下一周的具体建议";state.assistantConsent=false;render();},
-  "assistant-clear":()=>{chatLayout.reset();state.assistantPendingId=null;state.assistantContextStart=0;state.assistantBusy=false;state.assistantHistory=[];state.assistantSelected=[];state.assistantQuestion='';state.assistantGoals='';state.assistantConsent=false;state.assistantAnswer='';state.assistantError='';assistant.clear();render();},
+  "assistant-toggle":()=>{state.assistantMode="chat";state.assistantOpen=!state.assistantOpen;if(!state.assistantOpen)state.assistantPlusOpen=false;render();},
+  "assistant-consent":()=>{state.assistantConsent=true;state.assistantError='';render();},
+  "assistant-consent-revoke":()=>{state.assistantConsent=false;state.assistantError='';render();},
+  "assistant-plus":()=>{state.assistantPlusOpen=!state.assistantPlusOpen;render();},
+  "assistant-prompt":el=>{state.assistantQuestion=String(el.dataset.text||'');render();document.querySelector('#assistant-form [name="question"]')?.focus();},
+  "assistant-clear":()=>{chatLayout.reset();state.assistantPendingId=null;state.assistantContextStart=0;state.assistantBusy=false;state.assistantHistory=[];state.assistantQuestion='';state.assistantGoals='';state.assistantConsent=false;state.assistantIncludeRecords=true;state.assistantPlusOpen=false;state.assistantAnswer='';state.assistantError='';assistant.clear();render();},
   "delete-plan": async (el) => {
     if (
       !(await confirmAction("删除这条计划？", "不影响其他计划和生活记录。", {
@@ -1027,12 +1026,13 @@ document.addEventListener("click", async (e) => {
 document.addEventListener('submit',async e=>{
   if(e.target.id!=='assistant-form')return;e.preventDefault();if(!workspaceReady||!social.canUseLocal||state.assistantBusy)return;
   const f=new FormData(e.target),question=String(f.get('question')||'').trim();
-  state.assistantGoals=String(f.get('goals')||'');state.assistantConsent=f.get('consent')==='on';
+  if(f.has('goals'))state.assistantGoals=String(f.get('goals')||'');
   if(!state.assistantConsent||!question){state.assistantError=!state.assistantConsent?'请先阅读并同意本次数据处理方式。':'请先输入问题。';render();return;}
-  const turn=beginTurn(state,question),payload={question,records:assistantContext(state.data.records,state.assistantSelected,localDate()),consent:true,history:turn.history,mode:state.assistantMode,goals:state.assistantGoals};
+  const records=state.assistantIncludeRecords===false?[]:assistantContext(state.data.records,localDate());
+  const turn=beginTurn(state,question),payload={question,records,consent:true,history:turn.history,mode:'chat',goals:state.assistantGoals};
   render();chatLayout.forceLatest();
-  try{const answer=await assistant.ask(payload);if(finishTurn(state,turn.id,{answer})){state.assistantConsent=false;render();}}
-  catch(error){if(finishTurn(state,turn.id,{error:error?.message||'AI 回复未完成，请稍后重试。'})){state.assistantConsent=false;render();}}
+  try{const answer=await assistant.ask(payload);if(finishTurn(state,turn.id,{answer}))render();}
+  catch(error){if(finishTurn(state,turn.id,{error:error?.message||'AI 回复未完成，请稍后重试。'}))render();}
 });
 document.addEventListener("submit", async (e) => {
   if (!["record-form", "plan-form", "category-form", "daily-feeling-form"].includes(e.target.id))
@@ -1109,18 +1109,23 @@ document.addEventListener("change", async (e) => {
     if(!validDate(month+'-01'))return toast('请选择 1900–2200 年的有效月份');
     state.calendarMonth=month;state.date=month+'-01';state.calendarLimit=20;render();return;
   }
-  if(el.name==="consent"&&el.closest("#assistant-form")){state.assistantConsent=el.checked;return;}
-  if(el.dataset.assistantRecord){
+  if('assistantInclude' in el.dataset&&el.closest('#assistant-form')){
     if(state.assistantBusy)return;
-    const selected=new Set(state.assistantSelected);if(el.checked)selected.add(el.dataset.assistantRecord);else selected.delete(el.dataset.assistantRecord);
-    if(selected.size>20){el.checked=false;toast("每次最多选择 20 条片刻。");return;}
+    state.assistantIncludeRecords=el.checked;
+    // Changing what leaves the device starts a fresh context and requires consent again.
     changeContext(state);assistant.clear();
-    state.assistantSelected=[...selected];state.assistantConsent=false;render();document.querySelector(".chat-context")?.setAttribute("open","");document.querySelector(".assistant-records")?.setAttribute("open","");return;
+    state.assistantConsent=false;state.assistantError='';render();return;
   }
   try {
     if(el.id==='beta-consent'){
       const enabled=el.checked;
-      if(enabled&&!await confirmAction('参与内测统计',beta.snapshot.configured?'仅发送上述操作次数与日期到拾日腾讯云服务，不包含生活内容。可随时关闭。':'当前仅在本机保存上述操作次数与日期，不上传。可随时关闭，云端接通前另行征求同意。')){el.checked=false;return;}
+      if(enabled){
+        const b=beta.snapshot;
+        const notice=!b.configured?'当前仅在本机保存上述操作次数与日期，不上传。可随时关闭，云端接通前另行征求同意。'
+          :b.uploadable?'仅发送上述操作次数与日期到拾日腾讯云服务，以当前登录账号验证身份，不包含生活内容。可随时关闭。'
+          :'当前未登录账号，统计只会保存在这台手机，不会上传。登录账号后会自动补发；若一直不登录，数据永远不会离开本机。可随时关闭。';
+        if(!await confirmAction('参与内测统计',notice)){el.checked=false;return;}
+      }
       await beta.consent(enabled,state.data.records.some(r=>r.status==='confirmed'));render();return;
     }
     if (el.dataset.setting) {
@@ -1285,7 +1290,7 @@ document.addEventListener("drop", async (e) => {
 window.addEventListener("database-version-change", () =>
   toast("数据库版本已更新，请刷新页面后继续。"),
 );
-document.addEventListener("visibilitychange", tick);
+document.addEventListener("visibilitychange", () => { tick(); beta.visible(document.hidden); });
 window.addEventListener('storage',event=>{if(['shiri-space-owner','shiri-social-session'].includes(event.key))location.reload();});
 async function start() {
   try {

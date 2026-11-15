@@ -14,7 +14,7 @@
 - src/db.mjs、backup.mjs、space.mjs：账号本地空间、IndexedDB 与备份。
 - src/moment-review.mjs、moment-sync.mjs：审核与保存同步。
 - src/cloudbase-*.mjs、friend-timeline.mjs：现有登录、好友授权与近况展示。
-- src/life-assistant.mjs、chat-session.mjs、chat-layout.mjs：用户授权摘要、对话与显示。
+- src/life-assistant.mjs、chat-session.mjs、chat-layout.mjs：自动附带摘要、会话级一次同意与对话显示。0.8.8 起不再逐条手动勾选，也不再逐次征求同意。
 - android-shell/：Capacitor + Java Android 工程；正式包 cn.shiri.life，开发包 cn.shiri.life.debug。
 - cloudbase/functions/、cloudbase/migrations/：服务端源码和迁移；不能仅因为有文件就执行部署。
 - social-server/：历史本地测试服务，现有单元测试依赖；不是当前 CloudBase 正式服务，不要擅自部署。

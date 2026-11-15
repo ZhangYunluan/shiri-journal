@@ -11,7 +11,9 @@ try{
  const context=await browser.newContext({viewport:{width:390,height:844},serviceWorkers:'block'});
  let offline=false,aiCalls=0;const origin='http://127.0.0.1:4199';
  await context.route('**/*',async route=>{
-  const url=new URL(route.request().url());if(url.origin===origin){const backup={'/life-app.mjs':'life-app.mjs','/life.css':'life.css','/src/views.mjs':'views.mjs'}[url.pathname];if(phase==='before'&&backup)return route.fulfill({contentType:backup.endsWith('.css')?'text/css':'text/javascript',body:await readFile('releases/ux-phase1-before/'+backup,'utf8')});return route.continue();}
+  const url=new URL(route.request().url());
+  // Preview HTML ships a strict CSP; allow mocked HTTPS auth/AI endpoints in this isolated test.
+  if(url.origin===origin&&(url.pathname==='/'||url.pathname==='/index.html')){const response=await route.fetch();let body=await response.text();body=body.replace(/connect-src 'self' blob:/,"connect-src 'self' blob: https:");return route.fulfill({response,body});}if(url.origin===origin){const backup={'/life-app.mjs':'life-app.mjs','/life.css':'life.css','/src/views.mjs':'views.mjs'}[url.pathname];if(phase==='before'&&backup)return route.fulfill({contentType:backup.endsWith('.css')?'text/css':'text/javascript',body:await readFile('releases/ux-phase1-before/'+backup,'utf8')});return route.continue();}
   if(url.pathname.includes('assistant'))aiCalls++;
   if(offline)return route.abort();
   let data={};
@@ -23,10 +25,10 @@ try{
   return route.fulfill({contentType:'application/json',body:JSON.stringify(data)});
  });
  const page=await context.newPage(),errors=[];page.on('pageerror',e=>errors.push(e.message));
- await page.goto(origin+'/#plans');await page.waitForSelector('[data-cloud-form="send"]');
+ await page.goto(origin+'/#plans');await page.waitForSelector('.later-login summary');await page.locator('.later-login summary').click();await page.waitForSelector('[data-cloud-form="send"]');
  assert.equal(await page.locator('[data-action="new-plan"]').count(),0);
  await page.locator('[name="email"]').fill('fixture@example.invalid');await page.locator('[data-cloud-form="send"] button').first().click();
- await page.locator('[name="code"]').fill('123456');await page.locator('[data-cloud-form="verify"] button').click();
+ if(await page.locator('.later-login').getAttribute('open')===null)await page.locator('.later-login summary').click();await page.locator('[name="code"]').fill('123456');await page.locator('[data-cloud-form="verify"] button').click();
  await page.waitForSelector('[data-action="new-plan"]');
 
  await page.evaluate(async()=>{const db=await import('/src/db.mjs'),{localDate,addDays}=await import('/src/core.mjs'),{prepareImage}=await import('/src/images.mjs');const {categories}=await db.readAll(),today=localDate();const photo=await(await fetch('/tests/fixtures/test-receipt.png')).blob();for(let i=0;i<18;i++){const asset=await prepareImage(new File([photo],'fixture-'+i+'.png',{type:'image/png'}));await db.saveRecord({id:'ux-'+i,date:i<12?today:addDays(today,-(i-11)),time:'18:00',title:i<12?['午后的一杯茶','路上的小发现','今天的晚餐'][i%3]:['散步的傍晚','读完一章书','和朋友吃饭'][i%3],note:'界面验收用合成记录，不是真实用户数据',categoryId:'daily',status:i<12?'review':'confirmed',kind:'moment',visibility:'self',mood:null,reflection:'',tags:[],location:'',amount:null,duration:null,weight:null,assetId:asset.id,createdAt:today,updatedAt:today},categories,asset);}});

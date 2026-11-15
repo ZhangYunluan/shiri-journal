@@ -1,2 +1,11 @@
-/** Public snapshot defaults. Configure your own environment before live authentication. */
-export const CLOUDBASE=Object.freeze({envId:'',region:'ap-shanghai',publishableKey:'',testUrl:'',friendsEnabled:false});
+/** Public connection settings only. Populate with scripts/configure-cloudbase.mjs.
+ * Never put API Key/service_role, SecretId, SecretKey or a DB password here.
+ */
+export const CLOUDBASE = Object.freeze({
+  envId: 'shiri-dev-d1g1nxh7rf5cb832f',
+  region: 'ap-shanghai',
+  publishableKey: 'eyJhbGciOiJSUzI1NiIsImtpZCI6IjQxODY5N2QxLTFmM2MtNDkwMi04N2JlLTNmMDljZTYzYzI1MiJ9.eyJpc3MiOiJodHRwczovL3NoaXJpLWRldi1kMWcxbnhoN3JmNWNiODMyZi5hcC1zaGFuZ2hhaS50Y2ItYXBpLnRlbmNlbnRjbG91ZGFwaS5jb20iLCJzdWIiOiJhbm9uIiwiYXVkIjoic2hpcmktZGV2LWQxZzFueGg3cmY1Y2I4MzJmIiwiZXhwIjo0MDk1MzIyNjA3LCJpYXQiOjE3OTE2Mzk0MDcsIm5vbmNlIjoiSWJyWE5TV2NTNmFaTnB2bkVydjhTQSIsImF0X2hhc2giOiJJYnJYTlNXY1M2YVpOcHZuRXJ2OFNBIiwibmFtZSI6IkFub255bW91cyIsInNjb3BlIjoiYW5vbnltb3VzIiwicHJvamVjdF9pZCI6InNoaXJpLWRldi1kMWcxbnhoN3JmNWNiODMyZiIsIm1ldGEiOnsicGxhdGZvcm0iOiJQdWJsaXNoYWJsZUtleSJ9LCJyb2xlIjoiYW5vbiIsImlzX2Fub255bW91cyI6dHJ1ZSwiYXBwX21ldGFkYXRhIjp7InByb3ZpZGVyIjoiYW5vbnltb3VzIiwicHJvdmlkZXJzIjpbImFub255bW91cyJdfSwidXNlcl9tZXRhZGF0YSI6eyJuYW1lIjoiQW5vbnltb3VzIn0sInVzZXJfdHlwZSI6IiIsImNsaWVudF90eXBlIjoiY2xpZW50X3VzZXIiLCJpc19zeXN0ZW1fYWRtaW4iOmZhbHNlfQ.0B7Q_GmXYJxNfI9lMEE7rhYODdKpLBb6dVtqHwK9dIdvQyL6kU1QXSfSsAtEPqz4E7BrX_au-nvH31fD7t6XXnt2rNVvwo1PwqeKtBMY20Ibxt-_mRP390blB3w1n-eRLD7lcnsgqimHw7NxYPjf1Aj3rShQywqX7JuB2oj-YEmICNfAUZV8OKo5PAOqSB_gIsKfE5FoSv1TNjheMA6awHNtTrHdcK01kz34IaV-LoyKfUYmn-81lclWszH1-Pb2CUO2rttKAkYbTT6uj0cB5Ydrn-6qZPVkjDIhdR8Mjg6BBtE-MOMmb5LLkkutEr1J79QIeISSe3LcQCOUJtYAYA',
+  testUrl: 'https://shiri-dev-d1g1nxh7rf5cb832f-1502970882.ap-shanghai.app.tcloudbase.com/shiri-test',
+  // Deliberate stage gate: friends/sharing stay disabled until live auth acceptance.
+  friendsEnabled: true,
+});

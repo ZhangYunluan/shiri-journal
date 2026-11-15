@@ -17,11 +17,11 @@ import {
   signature,
 } from "./core.mjs";
 export const NAV = [
-  ["dashboard", "生活总览", "grid"],
-  ["library", "相册素材", "image"],
-  ["categories", "生活分类", "layers"],
-  ["reports", "复盘报告", "book"],
-  ["plans", "未来规划", "plan"],
+  ["dashboard", "片刻", "grid"],
+  ["library", "整理", "image"],
+  ["categories", "分类", "layers"],
+  ["reports", "回看", "book"],
+  ["plans", "规划", "plan"],
   ["friends", "好友", "heart"],
 ];
 const dateLabel = (d) =>
@@ -182,8 +182,8 @@ function yearTimeline(s) {
 /** Progress reflects saved records only; importing photos never earns completion. */
 export function dailySteps(s) {
  const j=journeyState(s.data.records,s.data.reports,s.date);
- const nodes=[['image','发现生活',j.discovered?j.discovered+' 份已收集':'从照片或文字开始',j.discovered>0,'import'],['edit','留下片刻',j.pending?j.pending+' 份待核对':j.saved?j.saved+' 条已保存':'挑选值得留下的',j.saved>0,j.pending?'review-today':'note'],['book','回看自己',j.reviewed?'已保存个人复盘':j.saved?'随时回看':'随时回看',j.reviewed,'journey-report']];
- return '<section class="daily-actions record-route" aria-label="今日记录旅程"><div class="section-head"><h2>今天的记录旅程</h2></div><ol>'+nodes.map(([i,title,detail,done,action],index)=>'<li class="'+(done?'route-done':'')+'"><button data-action="'+action+'" class="route-node"><span class="route-symbol">'+icon(done?'check':i,20)+'</span><span><strong>'+title+'</strong><small>'+detail+'</small></span>'+icon('right',15)+'</button></li>').join('')+'</ol></section>';
+ const nodes=[['image','挑出素材',j.discovered?j.discovered+' 份已收集':'从照片或文字开始',j.discovered>0,'import'],['edit','留下片刻',j.pending?j.pending+' 份待核对':j.saved?j.saved+' 条已保存':'挑选值得留下的',j.saved>0,j.pending?'review-today':'note'],['book','回看日子',j.reviewed?'已保存个人复盘':j.saved?'随时回看':'随时回看',j.reviewed,'journey-report']];
+ return '<section class="daily-actions record-route" aria-label="记录步骤"><div class="section-head"><h2>记录步骤</h2></div><ol>'+nodes.map(([i,title,detail,done,action],index)=>'<li class="'+(done?'route-done':'')+'"><button data-action="'+action+'" class="route-node"><span class="route-symbol">'+icon(done?'check':i,20)+'</span><span><strong>'+title+'</strong><small>'+detail+'</small></span>'+icon('right',15)+'</button></li>').join('')+'</ol></section>';
 }
 export function dashboard(s) {
   const rows = s.data.records
@@ -207,17 +207,18 @@ export function dashboard(s) {
     : `<div class="timeline-empty"><div class="empty-art">${icon("note", 31)}</div><h3>${today?"今天的故事，等你写下":"这一天还没有记录"}</h3><p>添加一张照片，核对后保存；也可以先写一句话。</p>${button("note", "记下第一件小事", "plus", "button")}</div>`;
   const recent = s.data.records.filter(r=>r.status==='confirmed'&&!r.excluded)
     .sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||''))).slice(0,4);
-  const recentPanel = recent.length ? `<section class="panel panel-padding recent-moments"><div class="section-head"><h2>最近片刻</h2><a href="#library" class="small muted">查看全部</a></div><div class="recent-list">${recent.map(r=>`<button class="recent-moment" data-action="edit-record" data-id="${esc(r.id)}">${r.assetId&&s.urls[r.assetId]?`<img src="${s.urls[r.assetId]}" alt="" loading="lazy" decoding="async">`:`<span class="recent-note">${icon('note',22)}</span>`}<span><strong>${esc(r.title)}</strong><small class="muted">${esc(r.date)} · ${esc(cat(s,r.categoryId).name)}</small></span>${icon('right',16)}</button>`).join('')}</div></section>` : '';
+  const recentPanel = recent.length ? `<section class="panel panel-padding recent-moments"><div class="section-head"><h2>最近留下的</h2><a href="#library" class="small muted">查看全部</a></div><div class="recent-list">${recent.map(r=>`<button class="recent-moment" data-action="edit-record" data-id="${esc(r.id)}">${r.assetId&&s.urls[r.assetId]?`<img src="${s.urls[r.assetId]}" alt="" loading="lazy" decoding="async">`:`<span class="recent-note">${icon('note',22)}</span>`}<span><strong>${esc(r.title)}</strong><small class="muted">${esc(r.date)} · ${esc(cat(s,r.categoryId).name)}</small></span>${icon('right',16)}</button>`).join('')}</div></section>` : '';
+  const betaInvite=(!s.betaEnabled&&!s.betaDismissed)?'<section class="beta-invite"><p>想帮拾日变得更好吗？可选统计只记「打开过、保存过、看过复盘」的次数与日期，不碰照片和日记；默认关闭，未登录时只存本机，登录后才上传。</p><div class="invite-actions"><button data-action="beta-invite-open">了解并开启</button><button class="ghost" data-action="beta-invite-later">以后再说</button></div></section>':'';
   const j=journeyState(s.data.records,s.data.reports,s.date);
   const headline=j.pending?'留住今天的小事。':j.saved?'这一页，已经有了故事。':'从一件小事开始。';
-  const cta=j.pending?'整理 '+j.pending+' 份素材':j.saved?'回看这一天':'开始记录';
+  const cta=j.pending?'挑想留下的照片':j.saved?'再留一件小事':'写下第一件小事';
   const weekDays=Array.from({length:7},(_,i)=>{const d=addDays(week.start,i),count=s.data.records.filter(r=>r.date===d&&!r.excluded&&r.status==='confirmed').length;return '<button class="footprint-day '+(count?'has-footprint':'')+' '+(d===s.date?'selected':'')+'" data-action="select-day" data-date="'+d+'" aria-label="'+d+'，'+count+' 条已保存" aria-pressed="'+(d===s.date)+'"><small>'+['一','二','三','四','五','六','日'][i]+'</small><span>'+Number(d.slice(-2))+'</span><i aria-hidden="true">'+(count?'●':'·')+'</i></button>';}).join('');
   return '<div class="home-experience"><header class="home-welcome"><span>'+dateLabel(s.date)+' · '+(today?'今天':'生活回放')+'</span><a href="#settings" class="small muted">使用指南</a></header>'+
-    '<section class="journey-hero"><div class="journey-copy"><h1>'+headline+'</h1><p>'+(j.pending?'先挑选想留下的，其余可以稍后整理。':j.saved?'已经保存 '+j.saved+' 条记录，也可以继续写下新的片刻。':'一张照片，或者一句话，就能开始。')+'</p></div><svg class="shiri-keepsake" viewBox="0 0 96 108" aria-hidden="true"><path d="M20 26 66 15 83 85 37 96Z" fill="var(--surface2)" stroke="var(--line)" stroke-width="2"/><rect x="14" y="22" width="58" height="72" rx="13" fill="var(--accent)"/><path d="M27 42h30M27 51h22M27 60h15" stroke="var(--accent-ink)" stroke-width="3" stroke-linecap="round"/><path d="M53 74c0-13 18-19 18-19s3 19-10 24" fill="var(--surface)"/><path d="m52 84 12-18" stroke="var(--accent-ink)" stroke-width="2" stroke-linecap="round"/></svg>'+
-    button(j.action,cta,'arrow','button primary journey-primary')+'<div class="hero-shortcuts">'+button('note','写一句话','edit','button ghost')+button('import','添加照片','image','button photo-add')+'</div><p class="small muted hero-privacy">原始素材留在本机 · 保存后按好友授权同步</p></section>'+
+    '<section class="journey-hero"><div class="journey-copy"><h1>'+headline+'</h1><p>'+(j.pending?'有 '+j.pending+' 张在等你。先挑想留下的，其余可以稍后整理。':j.saved?'已经保存 '+j.saved+' 条记录，也可以继续写下新的片刻。':'一张照片，或者一句话，就能开始。')+'</p></div><svg class="shiri-keepsake" viewBox="0 0 96 108" aria-hidden="true"><path d="M20 26 66 15 83 85 37 96Z" fill="var(--surface2)" stroke="var(--line)" stroke-width="2"/><rect x="14" y="22" width="58" height="72" rx="13" fill="var(--accent)"/><path d="M27 42h30M27 51h22M27 60h15" stroke="var(--accent-ink)" stroke-width="3" stroke-linecap="round"/><path d="M53 74c0-13 18-19 18-19s3 19-10 24" fill="var(--surface)"/><path d="m52 84 12-18" stroke="var(--accent-ink)" stroke-width="2" stroke-linecap="round"/></svg>'+
+    button(j.action,cta,'arrow','button primary journey-primary')+'<div class="hero-shortcuts">'+button('note','或写一句话','','button ghost')+button('import','从相册添加','','button ghost')+'</div><p class="small muted hero-privacy">原始素材留在本机 · 保存后按好友授权同步</p></section>'+
     dailySteps(s)+recentPanel+(s.calendarOpen?calendarView(s):'')+
-    '<section class="life-footprints"><div class="section-head"><h2>生活，慢慢有了形状</h2>'+button('calendar-toggle',s.calendarOpen?'收起月历':'生活日历','calendar','button ghost small-button','aria-expanded="'+!!s.calendarOpen+'"')+'</div><div class="footprint-totals"><span><strong>'+j.days+'</strong> 天生活足迹</span><span><strong>'+j.total+'</strong> 条已保存</span><span><strong>'+j.reviews+'</strong> 份复盘</span></div><div class="footprint-week" aria-label="所选周生活足迹">'+weekDays+'</div><div class="date-nav">'+button('prev-day','','left','button ghost icon-only','aria-label="前一天"')+'<input type="date" id="dashboard-date" value="'+s.date+'" aria-label="总览日期">'+button('next-day','','right','button ghost icon-only','aria-label="后一天"')+(!today?button('today','今天','','button ghost'):'')+'</div></section>'+
-    '<details class="home-details"><summary>'+ (today?'今天':'这一天')+'的全部记录 · '+rows.length+' 条</summary><section class="panel panel-padding timeline-panel">'+timeline+'</section><div class="dashboard-side stack"><section class="panel panel-padding"><h2>本周生活切面</h2>'+donut(s,weekly)+'</section><section class="panel panel-padding"><h2>记录的节奏</h2>'+trend(s)+'</section></div><a class="button ghost" href="#settings">设置晚间采集</a></details></div>';
+    '<section class="life-footprints"><div class="section-head"><h2>生活足迹</h2>'+button('calendar-toggle',s.calendarOpen?'收起月历':'生活日历','calendar','button ghost small-button','aria-expanded="'+!!s.calendarOpen+'"')+'</div>'+(j.total?'<div class="footprint-totals"><span><strong>'+j.days+'</strong> 天生活足迹</span><span><strong>'+j.total+'</strong> 条已保存</span><span><strong>'+j.reviews+'</strong> 份复盘</span></div>':'<p class="footprint-empty">还没有留下的片刻。不着急，想起时再回来。</p>')+'<div class="footprint-week" aria-label="所选周生活足迹">'+weekDays+'</div><div class="date-nav">'+button('prev-day','','left','button ghost icon-only','aria-label="前一天"')+'<input type="date" id="dashboard-date" value="'+s.date+'" aria-label="总览日期">'+button('next-day','','right','button ghost icon-only','aria-label="后一天"')+(!today?button('today','今天','','button ghost'):'')+'</div></section>'+
+    '<details class="home-details"><summary>'+ (today?'今天':'这一天')+'的全部记录 · '+rows.length+' 条</summary><section class="panel panel-padding timeline-panel">'+timeline+'</section><a class="button ghost" href="#settings">设置晚间采集</a></details>'+betaInvite+'</div>';
 }
 
 export function reviewCandidates(s){
@@ -237,10 +238,9 @@ export function library(s){
   const queued=s.data.records.filter(r=>isSyncable(r)&&r.cloudSync?.state==='pending');
   const syncNotice=queued.length?`<div class="notice"><p>${queued.length} 条片刻尚未同步。${queued.some(r=>r.cloudSync.error)?'点开片刻可查看失败原因。':'满足好友授权后会自动继续。'}</p>${button('retry-cloud-sync','重试同步','','button small-button')}</div>`:'';
   const batch=s.batchMode?`<div class="batch-toolbar panel" role="region" aria-label="批量审核"><strong id="batch-count">已选 ${s.batchSelected?.size||0} 张</strong>${button('batch-all','全选 / 取消全选')}${s.showExcluded?button('batch-restore','恢复选中'):button('batch-exclude','移除选中')+button('batch-confirm','保存 '+(s.batchSelected?.size||0)+' 个片刻','','button primary',s.batchSelected?.size?'':'disabled')}<p class="small muted">默认只从拾日排除；删除原图需要另外选择并经系统确认。</p></div>`:'';
-  return heading('挑选想留下的生活','',button('import','添加照片','plus','button primary photo-add'))+
+  return heading('挑选想留下的生活','',records.length?button('import','添加照片','plus','button primary photo-add'):'')+
     `<section class="material-inbox panel"><div><h2>${pending?'有 '+pending+' 份素材等你核对':'收集箱已整理好'}</h2>${pending?'':'<p class="muted">今天可以先到这里。</p>'}</div><div class="material-actions" aria-label="素材管理">${button('batch-mode',s.batchMode?'退出批量管理':'批量管理','','button '+(s.batchMode?'ghost':'primary'))}${button('excluded-view',s.showExcluded?'返回待审核':'已排除 · '+s.data.records.filter(r=>r.excluded).length)}${s.excludedUndo?.length?button('batch-undo','撤销排除'):''}</div></section>`+syncNotice+batch+
-    (s.reviewDate?'<div class="review-date-scope">'+esc(s.reviewDate)+' 的素材 '+button('review-all-dates','查看所有日期','','button ghost small-button')+'</div>':'')+'<div class="chips material-status" aria-label="素材整理状态">'+[['review','待核对'],['confirmed','已确认'],['all','全部素材']].map(([id,label])=>'<button class="chip '+(s.filterStatus===id?'active':'')+'" data-action="library-status" data-id="'+id+'" aria-pressed="'+(s.filterStatus===id)+'">'+label+' · '+base.filter(r=>id==='all'||r.status===id).length+'</button>').join('')+'</div>'+
-    '<div class="filters"><div class="search-field">'+icon('search',18)+'<input id="library-search" placeholder="搜索素材、笔记或标签…" aria-label="搜索素材" value="'+esc(s.search)+'"></div><select id="category-filter" aria-label="筛选生活分类">'+catOptions(s,s.filterCategory,true)+'</select><span class="small muted">'+records.length+' 份素材</span></div>'+
+    (s.reviewDate?'<div class="review-date-scope">'+esc(s.reviewDate)+' 的素材 '+button('review-all-dates','查看所有日期','','button ghost small-button')+'</div>':'')+'<div class="filters"><div class="search-field">'+icon('search',18)+'<input id="library-search" placeholder="搜索素材、笔记或标签…" aria-label="搜索素材" value="'+esc(s.search)+'"></div><details class="filter-drawer"'+(s.filterStatus!=='all'||s.filterCategory!=='all'?' open':'')+'><summary>筛选</summary><div class="filter-drawer-body"><div class="chips material-status" aria-label="素材整理状态">'+[['review','待核对'],['confirmed','已确认'],['all','全部素材']].map(([id,label])=>'<button class="chip '+(s.filterStatus===id?'active':'')+'" data-action="library-status" data-id="'+id+'" aria-pressed="'+(s.filterStatus===id)+'">'+label+' · '+base.filter(r=>id==='all'||r.status===id).length+'</button>').join('')+'</div><select id="category-filter" aria-label="筛选生活分类">'+catOptions(s,s.filterCategory,true)+'</select></div></details><span class="small muted">'+records.length+' 份素材</span></div>'+
     (records.length?assetGrid(s,records):empty(s.showExcluded?'没有已排除照片':'当前没有匹配素材','可以切换状态或添加照片。'));
 }
 // Categories are a confirmed-life index, independent of the material inbox filters.
@@ -295,6 +295,8 @@ export function reports(s) {
   const r = reportData(s);
   const version=r.manual?'手写内容已保留'+(r.signature!==r.saved.recordSignature?' · 记录已变化，可重新生成':''):
     '按最新已确认记录自动整理'+(r.preservedText?' · 旧版原文已保留':'');
+  const rows=inRange(s.data.records,r.range).filter(row=>row.status==='confirmed'&&!row.excluded);
+  const charts='<div class="report-charts"><section class="panel panel-padding"><h2>这段时间的分类</h2>'+donut(s,rows)+'</section><section class="panel panel-padding"><h2>记录节奏</h2>'+trend(s)+'</section></div>';
   return (
     heading(
       "回看自己的生活",
@@ -310,7 +312,7 @@ export function reports(s) {
       )
       .join(
         "",
-      )}</div><input type="date" id="report-date" value="${s.reportDate}" aria-label="报告基准日期"><select id="report-style" aria-label="报告风格"><option value="brief" ${s.reportStyle === "brief" ? "selected" : ""}>简洁精简版</option><option value="deep" ${s.reportStyle === "deep" ? "selected" : ""}>深度复盘版</option></select></div>${s.period === "year" ? yearTimeline(s) : ""}${photoRecall(s,r.range)}<div class="review-footprint"><strong>${r.days}<small>天生活</small></strong><strong>${r.count}<small>条记录</small></strong><span>${r.range.start} — ${r.range.end}</span></div><details class="report-version"><summary>报告来源与更新</summary>${esc(version)}</details><div class="report-layout"><article class="panel report-paper">${s.reportEditing ? `<label class="field">编辑报告内容（Markdown）<textarea id="report-editor">${esc(r.text)}</textarea></label>` : markdown(r.text)}${r.preservedText?`<details class="report-original"><summary>查看保留的原文</summary>${markdown(r.preservedText)}</details>`:""}</article><aside class="report-aside"><h3 class="full">这份回顾，只属于你</h3>${button("save-report", "保存报告", "check", "button primary")}${button("edit-report", s.reportEditing ? "返回预览" : "编辑内容", "edit")}${button("regenerate-report", "重新生成", "refresh")}${button("copy-report", "复制全文", "copy")}${button("download-report", "导出 Markdown", "download")}<p>基于已确认记录，在本机用规则整理。深度版提供更完整的结构与反思提示。</p><p>修改不会上传；重新生成前会确认是否替换已有文字。</p></aside></div>`
+      )}</div><input type="date" id="report-date" value="${s.reportDate}" aria-label="报告基准日期"><select id="report-style" aria-label="报告风格"><option value="brief" ${s.reportStyle === "brief" ? "selected" : ""}>简洁精简版</option><option value="deep" ${s.reportStyle === "deep" ? "selected" : ""}>深度复盘版</option></select></div>${s.period === "year" ? yearTimeline(s) : ""}${photoRecall(s,r.range)}${charts}<div class="review-footprint"><strong>${r.days}<small>天生活</small></strong><strong>${r.count}<small>条记录</small></strong><span>${r.range.start} — ${r.range.end}</span></div><details class="report-version"><summary>报告来源与更新</summary>${esc(version)}</details><div class="report-layout"><article class="panel report-paper">${s.reportEditing ? `<label class="field">编辑报告内容（Markdown）<textarea id="report-editor">${esc(r.text)}</textarea></label>` : markdown(r.text)}${r.preservedText?`<details class="report-original"><summary>查看保留的原文</summary>${markdown(r.preservedText)}</details>`:""}</article><aside class="report-aside"><h3 class="full">这份回顾，只属于你</h3>${button("save-report", "保存报告", "check", "button primary")}${button("edit-report", s.reportEditing ? "返回预览" : "编辑内容", "edit")}${button("regenerate-report", "重新生成", "refresh")}${button("copy-report", "复制全文", "copy")}${button("download-report", "导出 Markdown", "download")}<p>基于已确认记录，在本机用规则整理。深度版提供更完整的结构与反思提示。</p><p>修改不会上传；重新生成前会确认是否替换已有文字。</p></aside></div>`
   );
 }
 export function plans(s) {
@@ -322,10 +324,9 @@ export function plans(s) {
     heading(
       "接下来，想做些什么？",
       "",
-      button("suggest-plans", "生活建议", "spark") +
-        button("new-plan", "添加计划", "plus", "button primary")+button("assistant-plan","AI 自我规划","spark","button ghost")+button("assistant-toggle","问问拾日","spark","button ghost"),
+      button("new-plan", "添加计划", "plus", "button primary")+button("assistant-toggle","问问拾日","spark","button ghost"),
     ) +
-    assistantPanel(s)+planningPanel(s)+`<div class="row between wrap"><div class="tabs" role="tablist" aria-label="规划范围"><button class="tab ${s.horizon === "week" ? "active" : ""}" role="tab" aria-selected="${s.horizon === "week"}" data-action="horizon" data-id="week">下一周</button><button class="tab ${s.horizon === "month" ? "active" : ""}" role="tab" aria-selected="${s.horizon === "month"}" data-action="horizon" data-id="month">下个月</button></div><span class="small muted">${rows.filter((r) => r.done).length} / ${rows.length} 已完成</span></div><p class="plan-tip">拖动或用箭头排序。建议只有采纳后才成为计划。</p><div class="plan-list">${rows.length ? rows.map((p) => `<article class="plan-row ${p.done ? "done" : ""}" draggable="true" data-plan-id="${esc(p.id)}"><span class="grip muted" aria-hidden="true">${icon("grip", 18)}</span><label class="plan-check"><input type="checkbox" data-plan-check="${esc(p.id)}" ${p.done ? "checked" : ""} aria-label="完成 ${esc(p.title)}"></label><div class="plan-body"><h3>${esc(p.title)}</h3><p>${esc(p.reason || "按照自己的节奏来。")}</p><div class="row gap8" style="margin-top:6px">${tag(cat(s, p.categoryId))}<span class="small muted">${p.date}</span></div></div><div class="plan-actions">${button("plan-up", "", "up", "button ghost icon-only", `data-id="${esc(p.id)}" aria-label="上移 ${esc(p.title)}"`)}${button("plan-down", "", "down", "button ghost icon-only", `data-id="${esc(p.id)}" aria-label="下移 ${esc(p.title)}"`)}${button("edit-plan", "", "edit", "button ghost icon-only", `data-id="${esc(p.id)}" aria-label="编辑 ${esc(p.title)}"`)}${button("delete-plan", "", "trash", "button ghost icon-only", `data-id="${esc(p.id)}" aria-label="删除 ${esc(p.title)}"`)}</div></article>`).join("") : empty("为想做的事，留一个位置", "根据过往记录获取小建议，或者直接写下自己的计划。", "new-plan", "添加第一个计划", "plan")}</div>`
+    assistantPanel(s)+`<div class="row between wrap"><div class="tabs" role="tablist" aria-label="规划范围"><button class="tab ${s.horizon === "week" ? "active" : ""}" role="tab" aria-selected="${s.horizon === "week"}" data-action="horizon" data-id="week">下一周</button><button class="tab ${s.horizon === "month" ? "active" : ""}" role="tab" aria-selected="${s.horizon === "month"}" data-action="horizon" data-id="month">下个月</button></div><span class="small muted">${rows.filter((r) => r.done).length} / ${rows.length} 已完成</span></div><p class="plan-tip">拖动或用箭头排序。计划由你自己写下，想改随时可以改。</p><div class="plan-list">${rows.length ? rows.map((p) => `<article class="plan-row ${p.done ? "done" : ""}" draggable="true" data-plan-id="${esc(p.id)}"><span class="grip muted" aria-hidden="true">${icon("grip", 18)}</span><label class="plan-check"><input type="checkbox" data-plan-check="${esc(p.id)}" ${p.done ? "checked" : ""} aria-label="完成 ${esc(p.title)}"></label><div class="plan-body"><h3>${esc(p.title)}</h3><p>${esc(p.reason || "按照自己的节奏来。")}</p><div class="row gap8" style="margin-top:6px">${tag(cat(s, p.categoryId))}<span class="small muted">${p.date}</span></div></div><div class="plan-actions">${button("plan-up", "", "up", "button ghost icon-only", `data-id="${esc(p.id)}" aria-label="上移 ${esc(p.title)}"`)}${button("plan-down", "", "down", "button ghost icon-only", `data-id="${esc(p.id)}" aria-label="下移 ${esc(p.title)}"`)}${button("edit-plan", "", "edit", "button ghost icon-only", `data-id="${esc(p.id)}" aria-label="编辑 ${esc(p.title)}"`)}${button("delete-plan", "", "trash", "button ghost icon-only", `data-id="${esc(p.id)}" aria-label="删除 ${esc(p.title)}"`)}</div></article>`).join("") : empty("为想做的事，留一个位置", "想到什么就写下来，按自己的节奏来。", "new-plan", "添加第一个计划", "plan")}</div>`
   );
 }
 const switchControl = (key, checked, label) =>
@@ -357,39 +358,40 @@ function usageGuide(s){
   const topics=[
     ['整理照片','在素材页选择或批量核对照片。安卓自动采集需主动授权，任务可能受省电策略延迟；网页需要手动选图。排除只移除拾日候选项，不删除系统相册原图，可撤销或主动恢复。'],
     ['保存片刻','核对日期、分类和文字后，点击一次“保存片刻”。它立即进入本机生活记录；已授权分享的片刻联网后自动同步，不需要再次发布。特别私密的片刻可设为仅自己。'],
-    ['个人复盘与规划','日报、周报、月报和年报只统计已确认记录。首页复盘计数从本次更新后主动保存报告开始，自动生成不计入。建议根据记录、计划和主动填写的心情在本机整理；先查看依据，再编辑、采纳或忽略，不自动改变计划。'],
+    ['个人复盘与规划','日报、周报、月报和年报只统计已确认记录。首页复盘计数从本次更新后主动保存报告开始，自动生成不计入。规划页可以自己添加计划、拖动排序；想让 AI 帮忙梳理，点「问问拾日」。'],
     ['亲密好友查看','通过昵称或账号查找、发送申请。好友关系建立后双方分别授权可见范围；成为好友不会自动获得所有内容。可在好友设置限制历史范围、撤销权限、删除或屏蔽。'],
     ['隐私与同步','未审核素材、私人日记、个人复盘及仅自己可见片刻不自动上传。好友只查看授权范围内的已同步片刻。离线删除或撤销需联网完成后，服务器才拒绝后续访问；已经看过或另存的内容无法远程收回。'],
-    ['备份与问问拾日','更换设备或卸载前导出完整备份。“问问拾日”当前未接通服务；未来启用时需单独同意，并明确选择摘要，个人分析不会自动同步给好友。登录后可离线记录，联网再验证和同步。']
+    ['备份与问问拾日','更换设备或卸载前导出完整备份。“问问拾日”需登录且服务已配置；首次使用同意一次数据处理方式，之后在本机会话内保持有效。默认自动附带最近 14 天内最多 20 条已保存片刻的摘要，可在输入框旁「+」里关闭或查看；私人日记、未审核素材、已排除内容、原图与位置始终不发送。个人分析不会自动同步给好友。登录后可离线记录，联网再验证和同步。']
   ];
   return `<details id="usage-guide" class="panel usage-guide" ${s.guideOpen?'open':''}><summary>${icon('book',20)}使用指南<span class="small muted">按需展开</span></summary><div class="guide-topics">${topics.map(([title,text],i)=>`<section><span class="guide-number">0${i+1}</span><div><h3>${title}</h3><p>${text}</p></div></section>`).join('')}</div></details>`;
 }
-function planningPanel(s){
-  if(!s.planning)return '';
-  const ignored=s.data.settings.find(r=>r.id==='planning-dismissed')?.keys||[];
-  const suggestions=s.planning.suggestions.filter(p=>!ignored.includes(p.key)&&!s.data.plans.some(old=>old.suggestionKey===p.key||(old.title===p.title&&old.date===p.date)));
-  return `<section class="panel planning-review"><div class="section-head"><h2>从生活里找到下一步</h2><span class="badge">本机规则 · 非 AI</span></div><div class="insight-facts"><section><h3>最近生活观察</h3>${s.planning.observations.map(t=>`<p>${esc(t)}</p>`).join('')}</section><section><h3>值得关注的变化</h3>${s.planning.changes.map(t=>`<p>${esc(t)}</p>`).join('')}</section></div><h3>接下来可以试试</h3>${suggestions.length?suggestions.map(p=>`<article class="suggestion-row"><h3>${esc(p.title)}</h3><p>${esc(p.reason)}</p><span class="small muted">可安排在 ${p.date} · 时间可编辑</span><div class="settings-buttons">${button('adopt-suggestion','采纳','','button primary small-button',`data-key="${esc(p.key)}"`)}${button('edit-suggestion','编辑后采纳','edit','button small-button',`data-key="${esc(p.key)}"`)}${button('ignore-suggestion','忽略','','button ghost small-button',`data-key="${esc(p.key)}"`)}</div></article>`).join(''):'<p class="muted">本轮建议已处理。你的计划仍由你决定。</p>'}</section>`;
-}
+/** Chat-first assistant. Moments are attached automatically; consent is per session. */
 export function assistantPanel(s){
   if(!s.assistantOpen)return '';
-  const candidates=s.data.records.filter(r=>r.kind==='moment'&&r.status==='confirmed'&&!r.excluded&&r.date>=addDays(localDate(),-13)&&r.date<=localDate()).sort((a,b)=>b.date.localeCompare(a.date));
-  const selected=s.assistantSelected||[],context=assistantContext(s.data.records,selected,localDate());
-  const history=s.assistantHistory||[];
+  const include=s.assistantIncludeRecords!==false,
+    context=include?assistantContext(s.data.records,localDate()):[],
+    history=s.assistantHistory||[],
+    ready=!!s.assistantReady,
+    busy=!!s.assistantBusy,
+    consent=!!s.assistantConsent,
+    plus=!!s.assistantPlusOpen;
+  const quick=history.length?'':`<div class="chat-quick" aria-label="快捷提问">${[['帮我看看这一周','帮我看看这一周'],['下周想做点什么','下周想做点什么']].map(([label,text])=>`<button type="button" class="chip" data-action="assistant-prompt" data-text="${esc(text)}">${esc(label)}</button>`).join('')}</div>`;
+  const consentRow=consent
+    ?`<div class="chat-consent-row"><span>已授权本次数据处理</span><button type="button" class="chat-consent-link" data-action="assistant-consent-revoke" ${busy?'disabled':''}>点击撤销</button></div>`
+    :`<div class="chat-consent-banner"><p>开始之前：提问会把问题与最近保存的片刻摘要交给 ${esc(ASSISTANT_CONFIG.provider)} 处理。原图、位置、私人日记与好友资料不会发送；完整说明在「+」里。</p><button type="button" class="button primary small-button" data-action="assistant-consent" ${busy?'disabled':''}>同意并继续</button></div>`;
+  const summary=context.length?context.map(r=>`<article><strong>${r.date} · ${esc(r.title)}</strong><p>${esc(r.note||'')}</p><p class="small muted">${esc(r.category)}${r.mood?' · 心情 '+r.mood+'/5':''}${r.reflection?' · '+esc(r.reflection):''}</p></article>`).join(''):'<p>本次不附带生活记录。</p>';
+  const plusPanel=plus?`<div class="chat-plus-panel" aria-label="参考范围与设置">
+      <div class="chat-scope"><span>已参考最近 ${context.length} 条片刻${include?'（近 14 天 · 最多 20 条）':'（本次不附带）'}</span><label class="chat-scope-toggle"><input type="checkbox" data-assistant-include ${include?'checked':''} ${busy?'disabled':''}> 附带片刻</label></div>
+      <label class="field">目标（可选）<textarea name="goals" maxlength="600" rows="2" placeholder="想让拾日帮你留意什么？">${esc(s.assistantGoals||'')}</textarea></label>
+      <details class="assistant-preview"><summary>查看将发送的摘要</summary><div class="assistant-summary">${summary}</div></details>
+      <details class="chat-privacy"><summary>数据处理说明</summary><p>处理方：${esc(ASSISTANT_CONFIG.provider)}。经拾日云函数发送本次问题、目标、最近 14 天最多 20 条已保存片刻的摘要及最近三轮对话。不发送原图、位置、好友记录或账号资料；私人日记、未审核素材与已排除内容始终排除。对话只在本次打开期间保留，切换页面不会清空，重启不会恢复。不自动加入计划或分享；清空会移除本机会话，服务方按其规则处理数据。</p><p>每分钟最多一次；相同请求缓存 10 分钟。模型可能出错，请核对事实。</p></details>
+    </div>`:'';
   return `<section class="assistant-panel chat-page" aria-label="问问拾日">
-    <header class="chat-header"><h1>问问拾日</h1><div>${button('assistant-clear','清空','','button ghost small-button',s.assistantBusy?'disabled':'')}${button('assistant-toggle','','close','button ghost icon-only','aria-label="返回上一页"')}</div></header>
-    <div class="chat-messages" role="log" aria-label="对话内容" aria-live="polite">${history.length?history.map(m=>`<article data-message-id="${esc(m.id||'')}" class="chat-message ${m.role==='user'?'from-user':'from-assistant'}"><span class="sr-only">${m.role==='user'?'我':'拾日'}：</span><p>${esc(m.content)}</p>${m.status==='failed'?'<small class="assistant-status">未获得回复，请重新发送。</small>':''}</article>`).join(''):`<div class="chat-empty">${icon('spark',30)}<h2>最近，有什么想聊的？</h2><p>可以聊聊生活，也可以一起想想接下来的计划。</p></div>`}${s.assistantBusy?'<p class="chat-wait" role="status">正在回复…</p>':''}</div>
+    <header class="chat-header"><h1>问问拾日</h1><div>${button('assistant-clear','清空','','button ghost small-button',busy?'disabled':'')}${button('assistant-toggle','','close','button ghost icon-only','aria-label="返回上一页"')}</div></header>
+    <div class="chat-messages" role="log" aria-label="对话内容" aria-live="polite">${history.length?history.map(m=>`<article data-message-id="${esc(m.id||'')}" class="chat-message ${m.role==='user'?'from-user':'from-assistant'}"><span class="sr-only">${m.role==='user'?'我':'拾日'}：</span><p>${esc(m.content)}</p>${m.status==='failed'?'<small class="assistant-status">未获得回复，请重新发送。</small>':''}</article>`).join(''):`<div class="chat-empty">${icon('spark',30)}<h2>最近，有什么想聊的？</h2><p>可以聊聊生活，也可以一起想想接下来的计划。</p></div>`}${busy?'<p class="chat-wait" role="status">正在回复…</p>':''}</div>
     <form id="assistant-form" class="chat-composer">
-      <div class="chat-options">
-      <details class="chat-context"><summary>附带片刻${context.length?' · '+context.length:''} / 目标</summary>
-        <label class="field">目标（可选）<textarea name="goals" maxlength="600" rows="2">${esc(s.assistantGoals||'')}</textarea></label>
-        <details class="assistant-records"><summary>选择近 14 天片刻 · ${context.length} / 20</summary>${candidates.length?candidates.map(r=>`<label class="assistant-choice"><input type="checkbox" data-assistant-record="${esc(r.id)}" ${selected.includes(r.id)?'checked':''} ${s.assistantBusy?'disabled':''}><span>${r.date} · ${esc(r.title)}</span></label>`).join(''):'<p class="small muted">暂无可选片刻。未审核素材和私人日记不会提供给模型。</p>'}</details>
-        <details class="assistant-preview"><summary>查看所选摘要</summary><div class="assistant-summary">${context.length?context.map(r=>`<article><strong>${r.date} · ${esc(r.title)}</strong><p>${esc(r.note||'')}</p><p class="small muted">${esc(r.category)}${r.mood?' · 心情 '+r.mood+'/5':''}${r.reflection?' · '+esc(r.reflection):''}</p></article>`).join(''):'<p>未附带生活记录。</p>'}</div></details>
-      </details>
-      <details class="chat-privacy"><summary>数据处理说明</summary><p>处理方：${esc(ASSISTANT_CONFIG.provider)}。经拾日云函数发送本次问题、目标、你选择的摘要及最近三轮对话。不发送原图、位置、好友记录或账号资料。对话只在本次打开期间保留，切换页面不会清空，重启不会恢复。不自动加入计划或分享；清空会移除本机会话，服务方按其规则处理数据。</p><p>每分钟最多一次；相同请求缓存 10 分钟。模型可能出错，请核对事实。</p></details>
-      ${!s.assistantReady?'<p role="status">AI 服务未接通，暂时无法发送。</p>':''}
-      <label class="assistant-choice chat-consent"><input type="checkbox" name="consent" ${s.assistantConsent?'checked':''} ${!s.assistantReady||s.assistantBusy?'disabled':''}>同意本次由上述模型服务处理问题与所选内容</label>
-      </div>
-      <div class="chat-input-row"><textarea name="question" aria-label="消息" maxlength="600" rows="2" placeholder="和拾日聊聊…" required ${s.assistantBusy?'readonly':''}>${esc(s.assistantQuestion||'')}</textarea><button class="button primary" type="submit" ${!s.assistantReady||s.assistantBusy?'disabled':''}>${s.assistantBusy?'回复中':'发送'}</button></div>
+      <div class="chat-options">${!ready?'<p role="status">AI 服务未接通，暂时无法发送。</p>':''}${consentRow}${plusPanel}${quick}</div>
+      <div class="chat-input-row">${button('assistant-plus','',plus?'close':'plus','button ghost chat-plus-button',`aria-label="${plus?'收起设置':'展开参考范围与设置'}" aria-expanded="${plus}"`)}<textarea name="question" aria-label="消息" maxlength="600" rows="2" placeholder="和拾日聊聊…" required ${busy?'readonly':''}>${esc(s.assistantQuestion||'')}</textarea><button class="button primary" type="submit" ${!ready||busy||!consent?'disabled':''}>${busy?'回复中':'发送'}</button></div>
       <p role="status" class="assistant-status">${esc(s.assistantError||'')}</p>
     </form></section>`;
 }

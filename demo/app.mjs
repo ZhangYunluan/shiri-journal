@@ -11,7 +11,7 @@ let data=loadDemo(localStorage);
 const state={data:{...data,categories:data.categories||DEFAULT_CATEGORIES,plans:[],learning:[]},settings:DEFAULT_SETTINGS,
   date:data.date||localDate(),reportDate:data.date||localDate(),period:'week',reportStyle:'brief',
   calendarOpen:false,calendarMonth:(data.date||localDate()).slice(0,7),urls:images,
-  view:'dashboard',filterCategory:'all',filterStatus:'all',categoryFocus:'all',search:'',
+  view:'dashboard',filterCategory:'all',filterStatus:'all',categoryFocus:'all',search:'',betaDismissed:true,
   batchMode:false,batchSelected:new Set(),showExcluded:false,excludedUndo:[],libraryLimit:80,reportEditing:false};
 const main=document.querySelector('#demo-main'),dialog=document.querySelector('#demo-dialog');
 let toastTimer;

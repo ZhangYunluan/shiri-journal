@@ -6,6 +6,8 @@ import {createGunzip} from 'node:zlib';
 import {resolve,join,dirname} from 'node:path';
 import {build} from 'esbuild';
 import {SOCIAL_API} from '../../src/social-config.mjs';
+import {MEDIA_API} from '../../src/cloudbase-social-config.mjs';
+import {ASSISTANT_CONFIG} from '../../src/life-assistant.mjs';
 import {CLOUDBASE} from '../../src/cloudbase-config.mjs';
 import {validateCloudConfig} from '../../src/cloudbase-auth.mjs';
 import {developmentConfig,replaceAssistantConfig} from '../../scripts/dev-profile.mjs';
@@ -23,7 +25,7 @@ await mkdir(out,{recursive:true});
 // Public endpoint only, compiled into the APK. No token or server secret is bundled.
 const nativeAssets=platform==='android'?join(shell,'android/app/src/main/assets'):null;
 if(nativeAssets){await mkdir(nativeAssets,{recursive:true});await writeFile(join(nativeAssets,'shiri-cloud.json'),JSON.stringify({api:SOCIAL_API}));}
-const files = ['index.html','life.css','life-app.mjs','favicon.svg','manifest.webmanifest',
+const files = ['index.html','life.css','life-app.mjs','favicon.svg','manifest.webmanifest','sw.js',
   'README.md','docs/local-ai.md','docs/life-product.md','docs/life-storage.md','docs/mobile-use.md',
   'docs/国内上线注册指引.md','docs/friends-autocollect.md','docs/cloudbase-deployment.md','docs/cloudbase-social-deployment.md','docs/DEPLOY_NICKNAME_SEARCH.md',
   'fitness.html','app.mjs','styles.css','fitness-advice.mjs','fitness-store.mjs','fitness-view-models.mjs'];
@@ -41,6 +43,17 @@ async function tree(name) {
 }
 for (const file of files) await copy(file);
 for (const directory of ['src','icons','vendor','models']) await tree(directory);
+// package.json is the single release version source. The telemetry endpoint
+// accepts plain x.y.z only (no -release suffix), so inject that exact value.
+const pkg=JSON.parse(await readFile(join(root,'package.json'),'utf8'));
+if(!/^\d{1,3}\.\d{1,3}\.\d{1,3}$/.test(pkg.version||''))throw Error('package.json version must be plain x.y.z');
+const analyticsPath=join(out,'src/beta-analytics.mjs');
+const analyticsSource=await readFile(analyticsPath,'utf8');
+const versionLine=/^export const APP_VERSION='[^']*';$/m;
+if(!versionLine.test(analyticsSource))throw Error('APP_VERSION marker missing from beta-analytics.mjs');
+const gradleSource=await readFile(join(shell,'android/app/build.gradle'),'utf8');
+if(!gradleSource.includes(`versionName "${pkg.version}-release"`))throw Error('build.gradle versionName drifted from package.json');
+await writeFile(analyticsPath,analyticsSource.replace(versionLine,`export const APP_VERSION='${pkg.version}';`));
 await writeFile(join(out,'shiri-build-profile.json'),JSON.stringify({profile}));
 if(dev){
   await writeFile(join(out,'src/cloudbase-config.mjs'),`export const CLOUDBASE=Object.freeze(${JSON.stringify(dev.cloud)});\n`);
@@ -68,15 +81,20 @@ if(dev){
   html=html.replace(/https:\/\/[^\s;"']*tcloudbase(?:gateway)?\.com/g,'');
   const origins=[dev.cloud.envId&&validateCloudConfig(dev.cloud),dev.cloud.testUrl,dev.media,dev.ai].filter(Boolean).map(x=>new URL(x).origin);
   html=html.replace("connect-src 'self' blob:",`connect-src 'self' blob: ${[...new Set(origins)].join(' ')}`);
-}
-if(!dev&&CLOUDBASE.envId){
-  const origin=validateCloudConfig(CLOUDBASE);
-  if(!html.includes(origin))html=html.replace("connect-src 'self' blob:",`connect-src 'self' blob: ${origin}`);
-}
-if(!dev&&SOCIAL_API){
-  const api=new URL(SOCIAL_API);
-  if(api.protocol!=='https:'||api.username||api.password||api.search||api.hash)throw Error('Social API requires a credential-free HTTPS URL');
-  html=html.replace("connect-src 'self' blob:;",`connect-src 'self' blob: ${api.origin};`);
+}else{
+  // The release WebView enforces connect-src. Auth uses the api.tcloudbasegateway.com
+  // origin, while media, telemetry and AI use the HTTP access service origin. Missing
+  // either one silently blocks every request before JS can report an error.
+  const origins=[];
+  if(CLOUDBASE.envId)origins.push(validateCloudConfig(CLOUDBASE));
+  for(const raw of [SOCIAL_API,MEDIA_API,ASSISTANT_CONFIG.endpoint]){
+    if(!raw)continue;
+    const u=new URL(raw);
+    if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('Production API requires a credential-free HTTPS URL');
+    origins.push(u.origin);
+  }
+  const list=[...new Set(origins)].join(' ');
+  if(list)html=html.replace(/connect-src 'self' blob:;/,`connect-src 'self' blob: ${list};`);
 }
 html = html.replace('<script type="module" src="life-app.mjs"></script>',
   '<script type="module" src="native-boot.mjs"></script>');

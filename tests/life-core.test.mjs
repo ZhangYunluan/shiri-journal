@@ -89,15 +89,16 @@ test("reminder checks local time and does not repeat same day", () => {
     false,
   );
 });
-test("plan generation uses next period and does not diagnose from absent data", () => {
-  const plans = core.suggestPlans(
+test("0.8.8 removed local rule suggestions; reports stay evidence-first", () => {
+  assert.equal(core.suggestPlans, undefined);
+  assert.equal(core.planningReview, undefined);
+  const text = core.makeReport(
     [],
     core.DEFAULT_CATEGORIES,
     "week",
     "2026-10-04",
   );
-  assert.equal(plans[0].date, "2026-10-05");
-  assert.match(plans[0].reason, /记录不足/);
+  assert.match(text, /这个周期还没有记录/);
 });
 test("ZIP round trip preserves UTF8 names and exact bytes", async () => {
   const files = [

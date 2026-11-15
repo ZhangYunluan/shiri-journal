@@ -298,40 +298,6 @@ export function reminderDue(settings, now = new Date()) {
       settings.reminderTime
   );
 }
-/** Evidence-first local suggestions. No cloud, inferred moods or automatic adoption. */
-export function planningReview(all,categories,horizon,date,plans=[]){
-  const current=periodRange(horizon,date),range={start:current.start,end:date};
-  const previous=periodRange(horizon,addDays(current.start,-1));
-  const elapsed=Math.round((new Date(date+'T12:00:00')-new Date(current.start+'T12:00:00'))/86400000);
-  const previousEnd=[addDays(previous.start,elapsed),previous.end].sort()[0];
-  const rows=inRange(all,range).sort((a,b)=>(a.date+(a.time||'')).localeCompare(b.date+(b.time||''))),before=inRange(all,{start:previous.start,end:previousEnd});
-  const stats=summary(rows,categories),old=summary(before,categories),next=periodRange(horizon,addDays(current.end,1));
-  const observations=[`${range.start} — ${range.end}：保存 ${stats.count} 条记录，覆盖 ${stats.days} 天。`];
-  const ranked=stats.categories.slice().sort((a,b)=>b.count-a.count);
-  if(ranked.length)observations.push(`记录最多的是「${ranked[0].name}」，共 ${ranked[0].count} 条；记录数量不等于实际时间投入。`);
-  observations.push(stats.moodCount?`你主动填写了 ${stats.moodCount} 次心情自评，平均 ${stats.mood.toFixed(1)} / 5。`:rows.some(r=>r.emotion)?`你主动记录了 ${rows.filter(r=>r.emotion).length} 次感受：${[...new Set(rows.map(r=>r.emotion).filter(Boolean))].slice(0,5).join('、')}。情绪词不换算为分数，不据此判断心理状态。`:'这段时间未填写心情，不从照片推断情绪。');
-  const changes=[];
-  if(stats.days>=3&&old.days>=3)changes.push(`与 ${previous.start} — ${previousEnd} 的 ${old.count} 条记录相比，本期${stats.count>old.count?'多':stats.count<old.count?'少':'持平'}${stats.count===old.count?'':` ${Math.abs(stats.count-old.count)} 条`}。这反映记录变化，不代表生活好坏。`);
-  else changes.push('可比较的记录天数不足，暂不判断生活趋势。');
-  if(new Set(rows.filter(r=>r.mood!=null).map(r=>r.date)).size>=3&&new Set(before.filter(r=>r.mood!=null).map(r=>r.date)).size>=3)changes.push(`心情自评均值从 ${old.mood.toFixed(1)} 到 ${stats.mood.toFixed(1)}，样本仅来自你填写的记录；不据此判断心理状态。`);
-  const pending=plans.filter(p=>!p.done&&p.date<=next.end).sort((a,b)=>a.date.localeCompare(b.date));
-  if(pending.length)observations.push(`截至 ${next.end}，已有 ${pending.length} 项计划尚未勾选完成；未勾选不等于没有做。`);
-  const suggestions=[],fallback=categories.some(c=>c.id==='daily')?'daily':categories[0]?.id;
-  function add(key,title,categoryId,reason){
-    let target=next.start;
-    for(let i=0;i<7&&addDays(next.start,i)<=next.end;i++){target=addDays(next.start,i);if(!plans.some(p=>!p.done&&p.date===target))break;}
-    suggestions.push({key:next.start+':'+key,title,categoryId:categories.some(c=>c.id===categoryId)?categoryId:fallback,reason,date:target,done:false,horizon,source:'rule'});
-  }
-  if(pending.length){const p=pending[0];add('goal:'+p.id,`给「${clean(p.title).slice(0,55)}」留 15 分钟，列出下一步`,p.categoryId,`来自你 ${p.date} 的未完成计划。可以先核对进度，再决定继续、调整或取消。`);}
-  const regret=rows.slice().reverse().find(r=>r.reflection==='regret');
-  if(regret)add('regret:'+regret.id,`花 10 分钟复看「${clean(regret.title).slice(0,55)}」，写一个可调整的小步骤`,regret.categoryId,`依据 ${regret.date} 你标记的「下次改进」，不猜测原因。`);
-  const positive=rows.slice().reverse().find(r=>r.reflection==='highlight'||r.mood>=4);
-  if(positive)add('keep:'+positive.id,`回看「${clean(positive.title).slice(0,55)}」，选一个愿意延续的细节`,positive.categoryId,`来自 ${positive.date} 你${positive.reflection==='highlight'?'标记的亮点':`填写的心情 ${positive.mood}/5`}。不假设整件事可以重复，可编辑为一次具体安排。`);
-  else if(ranked.length){const c=ranked[0],sample=rows.slice().reverse().find(r=>r.categoryId===c.id);add('category:'+c.id,`用 10 分钟回看「${clean(sample.title).slice(0,55)}」，决定是否继续`,c.id,`${sample.date} 的记录；本期同类记录合计 ${c.count} 条。可以延续，也可以留出空白。`);}
-  if(!suggestions.length)add('start','留 5 分钟，记录一件日常小事',fallback,'历史记录不足，先留下日期、发生的事，以及你愿意填写的感受。');
-  return {range,observations,changes,suggestions:suggestions.slice(0,3)};
-}
-export function suggestPlans(all,categories,horizon,date,plans=[]){return planningReview(all,categories,horizon,date,plans).suggestions;}
 export function validateRecord(r, categories) {
   if(!validEmotion(r.emotion))throw Error('情绪词需为 20 字以内的文字');
   if(r?.shareApproved!=null&&typeof r.shareApproved!=='boolean')throw Error('照片开放状态无效');

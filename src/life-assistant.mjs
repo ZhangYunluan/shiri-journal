@@ -1,15 +1,18 @@
 import {addDays,validDate} from './core.mjs';
 // Disabled until a reviewed, authenticated server endpoint and provider disclosure exist.
 // No model/provider key belongs in this file or in the APK.
-export const ASSISTANT_CONFIG=Object.freeze({endpoint:'',provider:'',privacyUrl:''});
-export function assistantContext(records,selected,date){
-  const chosen=new Set(selected),start=addDays(date,-13);
-  return records.filter(r=>chosen.has(r.id)&&r.kind==='moment'&&r.status==='confirmed'&&!r.excluded&&r.date>=start&&r.date<=date)
-    .sort((a,b)=>b.date.localeCompare(a.date)).slice(0,20)
+export const ASSISTANT_CONFIG=Object.freeze({endpoint:'https://shiri-dev-d1g1nxh7rf5cb832f-1502970882.ap-shanghai.app.tcloudbase.com/shiri-ai',provider:'腾讯云 TokenHub · DeepSeek',privacyUrl:''});
+/** Attach the most recent saved moments automatically. Still a strict allowlist:
+ *  only confirmed, non-excluded moments from the last 14 days; never private
+ *  diaries, unreviewed material, original images or location. */
+export function assistantContext(records,date){
+  const start=addDays(date,-13);
+  return records.filter(r=>r.kind==='moment'&&r.status==='confirmed'&&!r.excluded&&r.date>=start&&r.date<=date)
+    .sort((a,b)=>(b.date+(b.time||'')).localeCompare(a.date+(a.time||''))).slice(0,20)
     .map(r=>({date:r.date,title:String(r.title||'').slice(0,100),note:String(r.note||'').slice(0,240),category:String(r.categoryId||'').slice(0,40),mood:Number.isInteger(r.mood)&&r.mood>=1&&r.mood<=5?r.mood:null,reflection:['highlight','regret'].includes(r.reflection)?r.reflection:''}));
 }
 export function createAssistantClient({config=ASSISTANT_CONFIG,allowedOrigin,token,fetcher=globalThis.fetch,now=Date.now}){
-  let last=-Infinity,inFlight=false,generation=0,controller=null;const cache=new Map();
+  let inFlight=false,generation=0,controller=null;const cache=new Map();
   const configured=()=>{
     try{const url=new URL(config.endpoint);return !!config.provider&&url.protocol==='https:'&&url.origin===allowedOrigin&&!url.username&&!url.password&&!url.search&&!url.hash;}catch{return false;}
   };
@@ -17,7 +20,7 @@ export function createAssistantClient({config=ASSISTANT_CONFIG,allowedOrigin,tok
     if(!configured())throw Error('问问拾日尚未接通 AI 服务，本次不会发送数据。');
     if(consent!==true)throw Error('请先阅读并同意本次数据处理方式。');
     question=String(question||'').trim();if(!question||question.length>600)throw Error('问题需为 1–600 字。');
-    if(!Array.isArray(records)||records.length>20)throw Error('每次最多选择 20 条片刻。');
+    if(!Array.isArray(records)||records.length>20)throw Error('每次最多附带 20 条片刻。');
     const safe=records.map(r=>{
       if(!validDate(r.date))throw Error('摘要日期无效');
       return {date:r.date,title:String(r.title||'').slice(0,100),note:String(r.note||'').slice(0,240),category:String(r.category||'').slice(0,40),mood:Number.isInteger(r.mood)&&r.mood>=1&&r.mood<=5?r.mood:null,reflection:['highlight','regret'].includes(r.reflection)?r.reflection:''};
@@ -27,10 +30,10 @@ export function createAssistantClient({config=ASSISTANT_CONFIG,allowedOrigin,tok
     let body=encode();
     // Leave headroom for the existing server prompt/framing. Never trim the visible history.
     while(new TextEncoder().encode(body).length>12000&&context.length){context.splice(0,2);body=encode();}
-    if(new TextEncoder().encode(body).length>12000)throw Error('摘要过长，请减少选择的片刻。');
+    if(new TextEncoder().encode(body).length>12000)throw Error('摘要过长，可在 + 面板里暂时关闭片刻参考。');
     const cached=cache.get(body);if(cached&&now()-cached.at<600000)return cached.answer;
-    if(inFlight||now()-last<60000)throw Error('请稍后再问，每分钟最多一次。');
-    inFlight=true;last=now();const run=generation,request=new AbortController();controller=request;
+    if(inFlight)throw Error('正在回复中，请稍后重试。');
+    inFlight=true;const run=generation,request=new AbortController();controller=request;
     const timeout=setTimeout(()=>request.abort(),30000);
     try{
       const bearer=await token();

@@ -14,7 +14,7 @@
 .demo-main .journey-hero { margin-top: 0; }
 .demo-main .report-aside { align-self: start; }
 .demo-main .batch-toolbar { bottom: 16px; }
-.demo-toast { position: fixed; bottom: max(24px, env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); width: min(90%, 460px); padding: 14px 20px; border-radius: 12px; background: var(--accent); color: var(--accent-ink); z-index: var(--z-toast); font-weight: 600; box-shadow: 0 3px 0 #71865e; }
+.demo-toast { position: fixed; bottom: max(24px, env(safe-area-inset-bottom, 0px)); left: 50%; transform: translateX(-50%); width: min(90%, 460px); padding: 14px 20px; border-radius: var(--radius); background: var(--accent); color: var(--accent-ink); z-index: var(--z-toast); font-weight: 650; box-shadow: 0 8px 24px #0005; }
 #demo-dialog { width: min(92vw, 540px); max-height: 88vh; padding: 22px; background: var(--surface); color: var(--ink); border: 1px solid var(--line); border-radius: 16px; overflow-y: auto; }
 #demo-dialog::backdrop { background: rgb(0 0 0 / .65); }
 #demo-dialog .demo-dialog-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 18px; }

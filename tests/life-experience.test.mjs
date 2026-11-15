@@ -1,27 +1,18 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {planningReview,DEFAULT_CATEGORIES} from '../src/core.mjs';
 import {assistantContext,createAssistantClient} from '../src/life-assistant.mjs';
 const record=(id,date,extra={})=>({id,date,status:'confirmed',kind:'moment',categoryId:'daily',title:'散步',note:'',...extra});
-test('observations exclude unreviewed, excluded and future records; suggestions remain 1–3',()=>{
- const rows=[record('a','2026-10-12'),record('b','2026-10-13'),record('c','2026-10-14',{status:'review'}),record('d','2026-10-15',{excluded:true}),record('e','2026-10-18')];
- const out=planningReview(rows,DEFAULT_CATEGORIES,'week','2026-10-16');
- assert.match(out.observations.join(' '),/2 条.*2 天/);assert.ok(out.suggestions.length>0&&out.suggestions.length<=3);
- assert.ok(out.suggestions.every(p=>p.date>='2026-10-19'&&p.date<='2026-10-25'));
- assert.match(out.changes.join(' '),/不足/);
-});
-test('planning uses unfinished user goals and only explicit moods, not image-based psychology',()=>{
- const plans=[{id:'p',title:'完成阅读笔记',date:'2026-10-20',done:false,categoryId:'learning'}];
- const out=planningReview([record('a','2026-10-13')],DEFAULT_CATEGORIES,'week','2026-10-16',plans);
- assert.match(out.suggestions[0].title,/完成阅读笔记/);assert.match(out.observations.join(' '),/未填写心情/);
- assert.ok(!out.changes.join(' ').includes('焦虑'));
-});
-test('assistant serializes only explicitly selected saved moments, never private diaries, images or location',()=>{
- const rows=[record('ok','2026-10-15',{note:'自己的感受',mood:4,assetId:'image-secret',location:'private address'}),record('draft','2026-10-15',{status:'review'}),record('private','2026-10-15',{kind:'diary'}),record('excluded','2026-10-15',{excluded:true})];
- const out=assistantContext(rows,rows.map(r=>r.id),'2026-10-16');
- assert.equal(out.length,1);assert.equal(out[0].note,'自己的感受');
+test('assistant attaches recent saved moments automatically, never private diaries, images or location',()=>{
+ const rows=[record('ok','2026-10-15',{note:'自己的感受',mood:4,assetId:'image-secret',location:'private address'}),record('draft','2026-10-15',{status:'review'}),record('private','2026-10-15',{kind:'diary'}),record('excluded','2026-10-15',{excluded:true}),record('old','2026-09-01'),record('future','2026-10-20')];
+ const out=assistantContext(rows,'2026-10-16');
+ assert.equal(out.length,1);assert.equal(out[0].date,'2026-10-15');assert.equal(out[0].note,'自己的感受');
  assert.ok(!JSON.stringify(out).includes('image-secret'));assert.ok(!JSON.stringify(out).includes('private address'));
- assert.deepEqual(assistantContext(rows,[],'2026-10-16'),[]);
+ assert.deepEqual(assistantContext([],'2026-10-16'),[]);
+});
+test('automatic context is capped at the 20 most recent moments',()=>{
+ const rows=Array.from({length:25},(_,i)=>record('r'+i,'2026-10-10',{title:'片刻'+i,time:String(i).padStart(2,'0')+':00'}));
+ const out=assistantContext(rows,'2026-10-16');
+ assert.equal(out.length,20);assert.equal(out[0].title,'片刻24');assert.equal(out.at(-1).title,'片刻5');
 });
 test('unconfigured assistant cannot call a network or manufacture answers',async()=>{
  let calls=0;const client=createAssistantClient({config:{},token:async()=>'',fetcher:async()=>{calls++;}});

@@ -1,15 +1,20 @@
 @import url('./src/calendar.css');
 :root {
   color-scheme: dark;
+  /* Surfaces are lifted with neutral white, not a lighter shade of the green
+     background hue. Green is reserved for the primary action and active state. */
   --bg: #141815;
-  --sidebar: #171c18;
-  --surface: #1d231e;
-  --surface2: #262e27;
-  --line: #354036;
-  --ink: #e9eee7;
-  --muted: #adb8ad;
-  --accent: #adc4a3;
-  --accent-ink: #202c20;
+  --sidebar: #1c211e;
+  --surface: #232824;
+  --surface2: #2e342f;
+  --line: #3c443e;
+  --hairline: rgba(255, 255, 255, 0.09);
+  --ink: #d8ded4;
+  --muted: #9aa79a;
+  --accent: #c8dcbd;
+  --accent-ink: #17231a;
+  --state: #d9bc88;
+  --info: #9fb9c9;
   --danger: #e8a49c;
   --warning: #d9bc88;
   --radius: 16px;
@@ -25,12 +30,15 @@
   --bg: #f4f6f3;
   --sidebar: #eaf0e8;
   --surface: #fff;
-  --surface2: #e9eee6;
-  --line: #d0d8cd;
+  --surface2: #eef2ec;
+  --line: #cfd8cc;
+  --hairline: rgba(20, 40, 25, 0.12);
   --ink: #202a21;
   --muted: #556653;
   --accent: #526f45;
   --accent-ink: #fff;
+  --state: #855c1c;
+  --info: #3b6273;
   --danger: #a43531;
   --warning: #855c1c;
 }
@@ -387,12 +395,16 @@ main {
 }
 .page-footer {
   display: flex;
+  flex-wrap: wrap;
   justify-content: space-between;
+  align-items: center;
+  gap: 6px 18px;
   color: var(--muted);
   font-size: 11px;
   padding: 22px 40px 26px;
   opacity: 0.8;
 }
+.page-footer span { min-width: 0; overflow-wrap: anywhere; }
 .initial-loading {
   padding: 80px 0;
   text-align: center;
@@ -1950,7 +1962,7 @@ dialog::backdrop {
 /* 0.6: calmer shared surfaces, compact information and progressive disclosure. */
 .panel{box-shadow:0 1px 0 #ffffff04}
 .page-heading h1{font-weight:600;letter-spacing:-.02em}
-.page-heading .eyebrow{color:var(--accent);letter-spacing:.08em}
+.page-heading .eyebrow{color:var(--muted);letter-spacing:.08em}
 .page-heading p{max-width:65ch}
 .button{border-radius:11px;transition:background-color .15s,border-color .15s}
 .button:disabled{cursor:not-allowed;opacity:.6}
@@ -1974,28 +1986,18 @@ dialog::backdrop {
 .report-version{border:0;border-left:3px solid var(--accent);background:var(--surface);border-radius:0 10px 10px 0;padding:12px 16px}
 .empty-page{padding:32px 20px}
 .empty-page p{max-width:42ch;margin-left:auto;margin-right:auto}
-.usage-guide,.planning-review,.assistant-panel{margin-bottom:20px;padding:22px}
+.usage-guide,.assistant-panel{margin-bottom:20px;padding:22px}
 .usage-guide>summary{display:flex;align-items:center;gap:10px;cursor:pointer;min-height:44px;font-size:17px;font-weight:600}
 .usage-guide>summary>span{margin-left:auto;font-weight:400;font-size:12px}
 .guide-topics{margin-top:14px}
 .guide-topics section{display:flex;gap:16px;padding:16px 0;border-top:1px solid var(--line)}
 .guide-number{color:var(--accent);font-size:13px;font-variant-numeric:tabular-nums}
-.guide-topics p,.insight-facts p,.suggestion-row>p{color:var(--muted);margin-top:7px;font-size:13px;max-width:68ch}
-.insight-facts{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px}
-.planning-review .section-head{flex-wrap:wrap;gap:8px}
-.suggestion-row{padding:18px 0;border-top:1px solid var(--line)}
-.suggestion-row:last-child{padding-bottom:0}
-.suggestion-row>h3{font-size:15px;line-height:1.6}
+.guide-topics p{color:var(--muted);margin-top:7px;font-size:13px;max-width:68ch}
 .assistant-panel{border-color:var(--accent)}
 .assistant-panel .field{margin:16px 0}
-.assistant-panel textarea{min-height:90px;resize:vertical}
+.chat-plus-panel textarea{min-height:64px;resize:vertical}
 .assistant-panel summary{cursor:pointer;min-height:44px;display:flex;align-items:center;color:var(--accent);font-size:13px}
-.assistant-records{max-height:240px;overflow:auto}
-.assistant-choice{display:flex;gap:10px;align-items:flex-start;min-height:44px;padding:10px 0;font-size:13px}
-.assistant-choice input{flex-shrink:0;margin-top:4px;accent-color:var(--accent)}
-.assistant-choice span{overflow-wrap:anywhere}
 .assistant-preview pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12px;max-height:200px;overflow:auto}
-.assistant-answer{border-top:1px solid var(--line);padding-top:18px;margin-top:16px;white-space:pre-wrap;overflow-wrap:anywhere}
 .assistant-status{color:var(--danger)}
 @media(max-width:700px){
  .page-heading h1{font-size:24px;line-height:1.4}
@@ -2004,10 +2006,8 @@ dialog::backdrop {
  .asset-body{padding:10px 11px 12px}
  .asset-body h3{font-size:14px}
  .report-paper h2{font-size:21px}
- .usage-guide,.planning-review,.assistant-panel{padding:16px;margin-bottom:16px}
- .insight-facts{grid-template-columns:1fr;gap:18px;margin-bottom:20px}
- .planning-review .settings-buttons .button{flex:1;min-width:0;padding:8px}
- .daily-actions .settings-buttons{display:flex;flex-wrap:nowrap;gap:5px}
+ .usage-guide,.assistant-panel{padding:16px;margin-bottom:16px}
+  .daily-actions .settings-buttons{display:flex;flex-wrap:nowrap;gap:5px}
  .daily-actions .button{flex:1;min-width:0;padding:8px 5px;font-size:12px}
  .daily-actions>p .button{display:inline-flex;min-width:80px}
  .login-gated .workspace{margin-left:0}
@@ -2038,11 +2038,13 @@ dialog::backdrop {
 .recent-moment>span:not(.recent-note){flex:1;min-width:0}.recent-moment strong{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.recent-moment small{display:block;margin-top:4px}
 .home-details .dashboard-side{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));margin-top:16px}.account-details{margin-bottom:16px}.account-details>summary{color:inherit;padding:4px 0}.social-post .pre-wrap{overflow-wrap:anywhere}.social-post .friend-photo{max-height:420px;object-fit:contain}
 
-/* Friendly, tactile controls; no competitive scores or forced streaks. */
-:root{--accent:#b7dc87;--accent-ink:#203315;--press-edge:#6e8c50}
-[data-theme="light"]{--accent:#50782e;--accent-ink:#fff;--press-edge:#36551d}
-.button.primary{border-radius:14px;border-bottom:4px solid var(--press-edge);font-weight:700;transition:transform .14s ease-out,background-color .14s}
-.button.primary:active:not(:disabled){transform:translateY(2px);border-bottom-width:2px;margin-top:2px}
+/* One visual language only: quiet flat surfaces, a single flat primary action.
+   The earlier tactile layer (raised 4px edge, press translate, rotated emblem)
+   fought with the outlined cards and is retired here. */
+:root{--press-edge:#8fa886}
+[data-theme="light"]{--press-edge:#3c5b2d}
+.button.primary{border-radius:var(--radius);border-bottom:0;font-weight:650;transition:background-color .16s ease-out,opacity .16s ease-out}
+.button.primary:active:not(:disabled){opacity:.85;transform:none;border-bottom-width:0;margin-top:0}
 .nav-link.active,.mobile-nav a.active{color:var(--accent)}
 .daily-journey{padding:20px;border:1px solid var(--line);border-radius:22px;background:var(--surface);margin-bottom:20px}
 .journey-heading{display:flex;gap:12px;align-items:center}
@@ -2080,7 +2082,7 @@ dialog::backdrop {
 .journey-hero{position:relative;padding:26px 24px 18px;background:var(--surface);border:1px solid var(--line);border-radius:24px;margin-bottom:22px;display:grid;grid-template-columns:1fr 96px;column-gap:18px}
 .journey-copy h1{font-size:30px;line-height:1.35;letter-spacing:-.02em;margin:6px 0 10px;text-wrap:balance}
 .journey-copy>p:not(.eyebrow){font-size:13px;color:var(--muted);line-height:1.65;margin:0 0 18px;max-width:44ch}
-.journey-copy .eyebrow{font-size:11px;color:var(--accent);letter-spacing:.08em}
+.journey-copy .eyebrow{font-size:11px;color:var(--muted);letter-spacing:.08em}
 .shiri-keepsake{width:96px;align-self:center;grid-column:2;grid-row:1}
 .journey-primary{grid-column:1/-1;width:100%;min-height:48px;font-size:15px}
 .hero-shortcuts{display:flex;justify-content:center;gap:16px;grid-column:1/-1;margin-top:10px}
@@ -2128,7 +2130,7 @@ dialog::backdrop {
 .chat-input-row{display:flex;align-items:flex-end;gap:10px;padding:8px;border:1px solid var(--line);border-radius:18px;background:var(--surface)}
 .chat-page .chat-input-row textarea{min-height:52px;max-height:140px;resize:vertical;flex:1;width:0;border:0;background:transparent;padding:8px;box-shadow:none;font:inherit}
 .chat-input-row .button{min-width:60px;min-height:44px;padding:10px 14px;margin:0;flex-shrink:0}
-.chat-consent{min-height:40px;font-size:12px;align-items:center;padding:6px 0}.chat-consent input{margin:0}.chat-wait{color:var(--muted);font-size:13px}.assistant-status:empty{display:none}
+.chat-wait{color:var(--muted);font-size:13px}.assistant-status:empty{display:none}
 .review-footprint{display:flex;align-items:center;gap:24px;padding:14px 0 20px}.review-footprint strong{font-size:28px;color:var(--accent);font-weight:600}.review-footprint small{font-size:12px;color:var(--muted);display:block;font-weight:400}.review-footprint>span{font-size:12px;color:var(--muted);margin-left:auto}
 .report-version{margin-bottom:16px;font-size:12px}.report-version summary{cursor:pointer;min-height:32px;display:flex;align-items:center}.report-paper h2{padding-top:16px;border-top:1px solid var(--line);font-size:19px}.report-paper h1{font-size:23px;line-height:1.5}.report-paper p,.report-paper li{line-height:1.85}.report-aside p{font-size:12px}
 .plan-row{border-radius:16px;padding:16px;gap:12px}.plan-row.done{opacity:.65}.plan-tip{font-size:12px}.friend-day h3{font-size:14px;color:var(--muted)}.cloud-friends .settings-section>h2{font-size:20px}
@@ -2194,3 +2196,89 @@ input::-webkit-datetime-edit{padding:0}
 #photo-onboarding-dialog{width:min(480px,calc(100% - 24px))}
 
 .collection-status{display:flex;flex-wrap:wrap;gap:8px 20px;margin:12px 0}.collection-status span{color:var(--muted)}.collector-more{margin-top:16px}.collector-more summary{cursor:pointer;padding:8px 0;min-height:44px}.collector-more p{margin-top:10px}.scan-ranges{border:0;padding:0;margin:16px 0;display:grid;gap:12px;min-width:0}.scan-ranges label{display:flex;align-items:center;gap:10px;min-height:44px}.scan-ranges input{flex:none;min-height:24px;width:24px;accent-color:var(--accent)}.scan-status{margin-top:12px;overflow-wrap:anywhere}#collector-scan-dialog{width:min(500px,calc(100% - 24px))}
+
+/* ------------------------------------------------------------------
+   0.8.5 · Unified visual language
+   One accent (primary + active only), one radius, neutral-white surface
+   lift. The older "friendly tactile" layer is retired; status colors no
+   longer reuse the action green.
+   ------------------------------------------------------------------ */
+:root{--accent:#c8dcbd;--accent-ink:#17231a}
+[data-theme="light"]{--accent:#526f45;--accent-ink:#fff}
+.panel,.journey-hero,.daily-journey,.material-inbox,.recent-moments,.report-paper,.settings-section{
+  border:1px solid var(--line);
+  box-shadow:inset 0 1px 0 var(--hairline);
+}
+.journey-hero,.daily-journey,.empty-art,.week-strip .day-cell.selected{border-radius:var(--radius)}
+.step-symbol{border:1px solid var(--line);border-radius:var(--radius);transition:background-color .16s ease-out,color .16s ease-out}
+.journey-step:active .step-symbol{transform:none;opacity:.85}
+.journey-emblem{transform:none;border-radius:var(--radius)}
+h1{font-weight:680;letter-spacing:-.015em}
+.section-head h2,.record-route h2,.life-footprints h2,.panel h2{font-weight:650}
+
+/* One primary CTA per screen; secondary home actions become plain text links. */
+.hero-shortcuts{gap:20px;margin-top:12px}
+.hero-shortcuts .button{
+  border:0;background:none;box-shadow:none;padding:8px 2px;min-height:44px;
+  color:var(--muted);font-size:13px;font-weight:500;text-decoration:underline;
+  text-decoration-color:var(--line);text-underline-offset:4px;
+}
+.hero-shortcuts .button:hover{color:var(--accent);text-decoration-color:var(--accent)}
+.badge.pending,.chip[data-id="review"]{color:var(--state)}
+.badge.sync,.badge.info{color:var(--info)}
+
+/* Review page: search stays visible, status chips and category collapse. */
+.filter-drawer{position:relative;flex:0 0 auto}
+.filter-drawer>summary{list-style:none;cursor:pointer;min-height:44px;display:flex;align-items:center;gap:6px;padding:0 14px;border:1px solid var(--line);border-radius:12px;color:var(--muted);font-size:13px;white-space:nowrap}
+.filter-drawer>summary::-webkit-details-marker{display:none}
+.filter-drawer>summary:after{content:"\2304"}
+.filter-drawer[open]>summary{color:var(--accent);border-color:var(--accent)}
+.filter-drawer-body{position:absolute;right:0;top:calc(100% + 8px);z-index:var(--z-sticky);width:min(340px,86vw);padding:14px;background:var(--surface2);border:1px solid var(--line);border-radius:var(--radius);box-shadow:0 12px 32px #0006;display:grid;gap:12px}
+.filter-drawer-body .chips{margin:0}
+.filter-drawer-body select{width:100%}
+
+/* In-context, dismissible beta note: not a modal, no badge or countdown. */
+.beta-invite{margin:22px 0 0;padding:16px 18px;border:1px solid var(--line);border-radius:var(--radius);background:var(--surface);display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+.beta-invite p{flex:1 1 220px;margin:0;color:var(--muted);font-size:13px;line-height:1.6}
+.beta-invite .invite-actions{display:flex;gap:14px;flex-wrap:wrap}
+.beta-invite button{border:0;background:none;color:var(--accent);font-size:13px;min-height:44px;padding:8px 2px;cursor:pointer}
+.beta-invite button.ghost{color:var(--muted)}
+
+/* Local-first start card */
+.local-start{border-color:var(--accent)}
+.later-login>summary{cursor:pointer;min-height:44px;padding:10px 0;color:var(--muted)}
+.later-login[open]>summary{margin-bottom:14px}
+
+/* Charts belong to the review layer, not the recording home. */
+.report-charts{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px;margin:0 0 20px}
+.report-charts .panel{margin:0}
+@media(max-width:700px){
+  .journey-hero,.daily-journey{border-radius:var(--radius)}
+  .filter-drawer-body{position:static;width:auto;box-shadow:none;margin-top:10px}
+  .report-charts{grid-template-columns:1fr}
+}
+@media(prefers-reduced-motion:reduce){.button.primary,.step-symbol,.journey-emblem{transition:none}}
+
+/* No scoreboard on an empty journal; engineering badges stay in settings. */
+.footprint-empty{margin:18px 0 4px;color:var(--muted);font-size:13px;line-height:1.7}
+@media(max-width:700px){.topbar .badge{display:none}}
+
+/* 0.8.8 · chat-first composer: one consent step, a plus panel, no stacked forms */
+.chat-quick{display:flex;gap:8px;flex-wrap:wrap;padding:2px 2px 10px}
+.chat-quick .chip{border:1px solid var(--line);border-radius:999px;background:var(--surface2);color:var(--ink);font:inherit;font-size:12px;min-height:36px;padding:7px 12px;cursor:pointer}
+.chat-consent-row{display:flex;align-items:center;gap:8px;padding:4px 2px 6px;font-size:12px;color:var(--muted)}
+.chat-consent-banner{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--surface);margin-bottom:8px}
+.chat-consent-banner p{margin:0;flex:1;min-width:0;font-size:12px;line-height:1.6;color:var(--muted)}
+.chat-consent-banner .button{flex-shrink:0}
+.chat-consent-link{border:0;background:transparent;padding:0;color:var(--accent);font:inherit;font-size:12px;text-decoration:underline;cursor:pointer}
+.chat-consent-link:disabled{opacity:.5;cursor:default}
+.chat-plus-button{flex:0 0 44px;width:44px;height:44px;min-width:44px;padding:0;margin:0;border-radius:14px;display:inline-flex;align-items:center;justify-content:center;align-self:flex-end}
+.chat-plus-panel{border:1px solid var(--line);border-radius:14px;background:var(--surface);padding:10px 12px;margin-bottom:8px;max-height:min(30dvh,240px);overflow-y:auto}
+.chat-plus-panel .assistant-summary{max-height:150px}
+.chat-plus-panel .field{margin:8px 0;font-size:12px;color:var(--muted)}
+.chat-plus-panel details p{font-size:12px;line-height:1.7;color:var(--muted)}
+.chat-plus-panel summary{min-height:36px;font-size:12px}
+.chat-scope{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:12px;color:var(--muted);flex-wrap:wrap}
+.chat-scope-toggle{display:inline-flex;align-items:center;gap:6px;min-height:36px;white-space:nowrap}
+.chat-scope-toggle input{accent-color:var(--accent)}
+@media(max-width:700px){.chat-consent-banner{flex-direction:column;align-items:stretch}.chat-consent-banner .button{align-self:flex-start}.chat-plus-button{flex-basis:40px;width:40px;min-width:40px;height:40px}}

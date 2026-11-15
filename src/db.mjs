@@ -16,6 +16,72 @@ export const STORE_NAMES = [
   "learning",
   "settings",
 ];
+
+/**
+ * Copy the current device (guest) space into an account space before switching
+ * `shiri-space-owner`. Raw connections are used on purpose: the module-level
+ * singleton still points at the guest database and must stay untouched until
+ * the page reloads. Never switches the owner when the copy fails.
+ */
+export async function migrateSpace(targetName) {
+  if (typeof indexedDB === "undefined") throw Error("当前环境不支持本机存储");
+  const sourceName = databaseName();
+  if (sourceName === targetName) return { moved: 0 };
+  const openRaw = (name) =>
+    new Promise((resolve, reject) => {
+      const request = indexedDB.open(name, 1);
+      request.onupgradeneeded = () => {
+        const database = request.result;
+        for (const store of STORE_NAMES) {
+          if (database.objectStoreNames.contains(store)) continue;
+          const objectStore = database.createObjectStore(store, { keyPath: "id" });
+          if (store === "records")
+            for (const key of ["date", "categoryId", "assetId"]) objectStore.createIndex(key, key);
+          if (store === "plans") objectStore.createIndex("date", "date");
+          if (store === "learning") objectStore.createIndex("categoryId", "categoryId");
+        }
+        for (const category of DEFAULT_CATEGORIES)
+          request.transaction.objectStore("categories").put(category);
+        request.transaction.objectStore("settings").put(DEFAULT_SETTINGS);
+      };
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error || Error("无法打开本机空间"));
+      request.onblocked = () => reject(Error("本机空间被其他页面占用，请关闭后重试"));
+    });
+  const readStore = (database, name) =>
+    new Promise((resolve, reject) => {
+      const request = database.transaction(name, "readonly").objectStore(name).getAll();
+      request.onsuccess = () => resolve(request.result);
+      request.onerror = () => reject(request.error);
+    });
+  const writeStore = (database, name, rows) =>
+    new Promise((resolve, reject) => {
+      const tx = database.transaction(name, "readwrite");
+      const store = tx.objectStore(name);
+      store.clear();
+      for (const row of rows) store.put(row);
+      tx.oncomplete = () => resolve();
+      tx.onerror = () => reject(tx.error);
+      tx.onabort = () => reject(tx.error || Error("写入被中断"));
+    });
+  let source, target;
+  try {
+    source = await openRaw(sourceName);
+    target = await openRaw(targetName);
+    let moved = 0;
+    for (const name of STORE_NAMES) {
+      const rows = await readStore(source, name);
+      if (!rows.length) continue;
+      await writeStore(target, name, rows);
+      moved += rows.length;
+    }
+    return { moved };
+  } finally {
+    source?.close();
+    target?.close();
+  }
+}
+
 let connection;
 let connectedName;
 export async function openDB() {
