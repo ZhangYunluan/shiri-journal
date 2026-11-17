@@ -3,7 +3,6 @@ import assert from 'node:assert/strict';
 import {monthDays,shiftMonth,savedOn,photosIn,dailyFeeling,makeDailyFeeling,friendLabel,makeFriendNote,validatePrivateSetting} from '../src/life-calendar.mjs';
 import {DEFAULT_CATEGORIES} from '../src/core.mjs';
 import * as views from '../src/views.mjs';
-import {friendsView} from '../src/cloudbase-friends-view.mjs';
 const row=(id,date,patch={})=>({id,date,time:'18:00',title:id,note:'当天的感受',categoryId:'daily',status:'confirmed',kind:'moment',tags:[],...patch});
 test('Monday calendar handles leap years, cross-year months and local dates',()=>{
  const october=monthDays('2026-10');assert.equal(october[3],'2026-10-01');assert.equal(october.filter(Boolean).length,31);assert.equal(october.length%7,0);
@@ -37,10 +36,7 @@ test('calendar and report reuse saved photos without leaking review images into 
  const report=views.reports(s);assert.match(report,/照片回顾/);assert.match(report,/data-local-photo="safe"/);assert.doesNotMatch(report,/data-local-photo="private"/);
  const empty=views.reports({...s,data:{...s.data,records:[]}});assert.doesNotMatch(empty,/照片回顾/);
 });
-test('friend labels only decorate the current users known friend UID in search and feed',()=>{
- const friend={id:'friend-123',nickname:'原昵称',scope:'none',categories:[]};const d={friends:[friend],discoverable:false,incoming:[],outgoing:[],blocked:[],mine:[]};
- const s={view:'people',dashboard:d,found:[{...friend,isFriend:true}],searched:true,drafts:{},requestNotes:{},feed:[],photos:new Map()};
- const data={settings:[makeFriendNote(friend.id,'高中同桌')],categories:[],records:[]};
- assert.match(friendsView(s,data),/高中同桌/);assert.match(friendsView({...s,view:'feed',selected:friend.id},data),/高中同桌/);
- assert.match(friendsView(s,{...data,settings:[]}),/原昵称/);
+test('legacy friend notes stay valid for backup compatibility',()=>{
+ const note=makeFriendNote('friend-123','高中同桌');
+ assert.equal(validatePrivateSetting(note),true);assert.equal(friendLabel({id:'friend-123',nickname:'原昵称'},[note]),'高中同桌');
 });

@@ -28,6 +28,7 @@ try{
  await page.goto(origin+'/#plans');await page.waitForSelector('.later-login summary');await page.locator('.later-login summary').click();await page.waitForSelector('[data-cloud-form="send"]');
  assert.equal(await page.locator('[data-action="new-plan"]').count(),0);
  await page.locator('[name="email"]').fill('fixture@example.invalid');await page.locator('[data-cloud-form="send"] button').first().click();
+ await page.waitForSelector('[data-cloud-form="verify"]',{state:'attached'});
  if(await page.locator('.later-login').getAttribute('open')===null)await page.locator('.later-login summary').click();await page.locator('[name="code"]').fill('123456');await page.locator('[data-cloud-form="verify"] button').click();
  await page.waitForSelector('[data-action="new-plan"]');
 

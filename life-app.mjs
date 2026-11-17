@@ -86,8 +86,8 @@ let photoGuide;
 let releaseLocalPhotos=()=>{};
 const validViews = [...views.NAV.map((v) => v[0]), "settings"];
 const collector=createCollector({changed,toast,confirm:confirmAction,onDiscard:record=>privateCloud.remove(record),isBusy:()=>state.busy||!workspaceReady||!social.canUseLocal,setBusy:value=>{state.busy=value;}});
-const privateCloud=createPrivateCloud({getData:()=>state.data,changed,toast,confirm:confirmAction,revokeRemote:id=>social.revokeLocal(id),reviewed:()=>closeEditor(true),redraw:()=>{if(state.view==='settings')render();}});
-const social=createSocial({getData:()=>state.data,isBusy:()=>state.busy,changed:async()=>{await refresh();render();},toast,confirm:confirmAction,redraw:accessChanged});
+const privateCloud=createPrivateCloud({getData:()=>state.data,changed,toast,confirm:confirmAction,reviewed:()=>closeEditor(true),redraw:()=>{if(state.view==='settings')render();}});
+const social=createSocial({isBusy:()=>state.busy,toast,confirm:confirmAction,redraw:accessChanged});
 const serviceOrigin=MEDIA_API?new URL(MEDIA_API).origin:'';
 const assistant=createAssistantClient({config:ASSISTANT_CONFIG,allowedOrigin:serviceOrigin,token:()=>social.assistantToken()});
 const chatLayout=createChatLayout();
@@ -101,13 +101,13 @@ function betaPanel(){
     :!b.configured?'统计后端尚未部署：本版本仅在本机保留最近 30 天计数，不上传。接通云端前将重新征求同意。'
     :b.uploadable?'正在发送到拾日腾讯云服务，以当前登录会话验证身份；统计正文不含账号标识。网络服务可能保留访问日志。仅管理员可通过云控制台查看，统计保留不超过 30 天。'
     :'已开启，但当前未登录账号：计数只保存在这台手机，不会上传。登录后会自动补发；若一直不登录，数据永远不会离开本机。';
-  return `<section class="panel settings-section" id="beta-privacy"><h2>帮助改善内测体验</h2><p class="small muted">默认关闭。开启后，仅统计打开应用、首次保存、后续保存、复盘查看、好友近况查看、同步错误及账号设置的次数与日期；不记录照片、日记、心情正文、好友 ID 或错误详情。首次保存指本账号在本机首次保存，不代表全平台新用户。</p><p class="small muted">${delivery}</p><label class="field"><span><input type="checkbox" id="beta-consent" ${b.enabled?'checked':''}> 自愿参与内测统计</span></label><p class="small muted">本机待处理 ${b.count} 次操作。关闭即清除本机计数并停止采集；不会影响任何生活记录。</p><button class="button ghost small-button" data-action="beta-clear">清除本机统计</button></section>`;
+  return `<section class="panel settings-section" id="beta-privacy"><h2>帮助改善内测体验</h2><p class="small muted">默认关闭。开启后，仅统计打开应用、首次保存、后续保存、复盘查看及账号设置的次数与日期；不记录照片、日记、心情正文或错误详情。首次保存指本账号在本机首次保存，不代表全平台新用户。</p><p class="small muted">${delivery}</p><label class="field"><span><input type="checkbox" id="beta-consent" ${b.enabled?'checked':''}> 自愿参与内测统计</span></label><p class="small muted">本机待处理 ${b.count} 次操作。关闭即清除本机计数并停止采集；不会影响任何生活记录。</p><button class="button ghost small-button" data-action="beta-clear">清除本机统计</button></section>`;
 }
 
 // Open local data only after the existing account session has been restored.
 function accessChanged(){
   if(!social.canUseLocal){workspaceReady=false;photoGuide?.stop();assistant.clear();chatLayout.reset();state.assistantPendingId=null;state.assistantContextStart=0;state.assistantBusy=false;state.assistantHistory=[];state.assistantAnswer='';state.assistantQuestion='';state.assistantGoals='';state.assistantConsent=false;state.assistantIncludeRecords=true;state.assistantPlusOpen=false;state.assistantError='';render();return;}
-  if(workspaceReady){if(state.view==='friends')render();return;}
+  if(workspaceReady)return;
   if(workspaceOpening)return;
   workspaceOpening=(async()=>{
     await refresh();if(!social.canUseLocal)return;
@@ -160,14 +160,13 @@ function render() {
     reports: views.reports,
     plans: views.plans,
     settings: s => views.settings(s)+betaPanel()+collector.panel()+privateCloud.panel(),
-    friends: () => social.panel(),
   };
   $("#main").innerHTML = renderers[state.view](state);
   const gallery=$('#main');releaseLocalPhotos=mountLocalPhotos(gallery,{getAsset:id=>db.get('assets',id),isCurrent:()=>workspaceReady&&social.canUseLocal&&gallery.isConnected});
   document.documentElement.classList.toggle('batch-active',!!document.querySelector('.batch-toolbar'));
   document.querySelector('.page-heading .photo-add')?.closest('.page-heading')?.classList.add('photo-heading');
   chatLayout.restore(chatPosition);
-  if(!document.hidden)beta.page(state.view,social.showingFeed,{assistantOpen:state.assistantOpen}).catch(()=>{});
+  if(!document.hidden)beta.page(state.view,false,{assistantOpen:state.assistantOpen}).catch(()=>{});
   document.title = `${views.NAV.find((v) => v[0] === state.view)?.[1] || "设置与隐私"} · 拾日`;
 }
 async function refresh() {
@@ -202,7 +201,7 @@ async function changed(message) {
   await refresh();
   render();
   if (message) toast(message);
-  privateCloud.sync().then(()=>social.scheduleSync());
+  privateCloud.sync();
 }
 function confirmAction(
   title,
@@ -383,10 +382,8 @@ async function saveRecord(form) {
     reflection: f.get("reflection"),
     status: "confirmed",
   };
-  const visibility=f.get('visibility')||'self',kind=f.get('recordKind')||'diary';
-  if(editing.id&& (visibility==='self'||kind==='diary'))await social.revokeLocal(record.id);
-  record=savedMoment(record,kind==='diary'?'self':visibility);
-  record.kind=kind;
+  record=savedMoment(record,'self');
+  record.kind='moment';
   await db.saveRecord(record, state.data.categories);
   await protectOriginals([record]);
   if(!editing.id||editing.status!=="confirmed")beta.saved().catch(()=>{});
@@ -749,11 +746,6 @@ const actions = {
     state.calendarMonth=state.date.slice(0,7);state.calendarLimit=20;
     render();
   },
-  'retry-cloud-sync':async()=>{
-    await social.syncNow();await refresh();render();
-    const queued=state.data.records.filter(r=>r.kind==='moment'&&r.visibility==='friends'&&r.cloudSync?.state==='pending');
-    toast(queued.length?'仍有 '+queued.length+' 条待同步，点开片刻查看原因；也可在好友页确认登录状态。':'重试完成，可查看片刻同步状态。');
-  },
   "select-day": (el) => {
     state.date = el.dataset.date;
     state.calendarMonth=state.date.slice(0,7);state.calendarLimit=20;
@@ -993,7 +985,6 @@ const actions = {
       return;
     await collector.clear();
     await privateCloud.clear();
-    await social.clearRemote();
     await beta.consent(false);
     await db.clearEverything();
     $("#reminder-banner").hidden = true;
@@ -1239,11 +1230,9 @@ window.addEventListener("hashchange", async () => {
     history.replaceState(null, "", `#${state.view}`);
     return;
   }
-  if(state.view==='friends')social.leave();
   if(next!=="library")state.reviewDate=null;
   state.view = next;
   render();
-  if(next==='friends')social.scheduleSync();
   window.scrollTo(0, 0);
   $("#main").focus({ preventScroll: true });
 });
@@ -1291,7 +1280,7 @@ window.addEventListener("database-version-change", () =>
   toast("数据库版本已更新，请刷新页面后继续。"),
 );
 document.addEventListener("visibilitychange", () => { tick(); beta.visible(document.hidden); });
-window.addEventListener('storage',event=>{if(['shiri-space-owner','shiri-social-session'].includes(event.key))location.reload();});
+window.addEventListener('storage',event=>{if(event.key==='shiri-space-owner')location.reload();});
 async function start() {
   try {
     const route = location.hash.slice(1);

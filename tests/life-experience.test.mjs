@@ -18,13 +18,13 @@ test('unconfigured assistant cannot call a network or manufacture answers',async
  let calls=0;const client=createAssistantClient({config:{},token:async()=>'',fetcher:async()=>{calls++;}});
  await assert.rejects(()=>client.ask({question:'最近怎么样',records:[],consent:true}),/尚未接通/);assert.equal(calls,0);
 });
-test('assistant requires consent, validates lengths, uses bounded cache and rate limiting',async()=>{
+test('assistant requires consent, validates lengths, uses bounded cache without a per-minute limit',async()=>{
  let calls=0;const client=createAssistantClient({config:{endpoint:'https://cloud.example/ask',provider:'test',privacyUrl:'https://cloud.example/privacy'},allowedOrigin:'https://cloud.example',token:async()=> 'user-token',fetcher:async()=>{calls++;return Response.json({answer:'仅供参考的建议'});}});
  await assert.rejects(()=>client.ask({question:'看看',records:[],consent:false}),/同意/);
  await assert.rejects(()=>client.ask({question:'x'.repeat(601),records:[],consent:true}),/600/);
  const payload={question:'看看',records:[],consent:true};assert.equal(await client.ask(payload),'仅供参考的建议');
  assert.equal(await client.ask(payload),'仅供参考的建议');assert.equal(calls,1);
- await assert.rejects(()=>client.ask({...payload,question:'另一个问题'}),/稍后/);
+ assert.equal(await client.ask({...payload,question:'另一个问题'}),'仅供参考的建议');assert.equal(calls,2);
 });
 
 test('chat transport works when WebView has no AbortSignal.timeout and never logs body',async()=>{

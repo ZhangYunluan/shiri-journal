@@ -1859,26 +1859,8 @@ dialog::backdrop {
   white-space: nowrap;
 }
 
-/* Friends and native collection controls share the existing settings rhythm. */
-.collector-panel{margin-bottom:24px}.friend-card,.collection-summary{padding:20px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.friend-card small{display:block;font-weight:400;color:var(--muted)}.friend-photo{width:100%;max-width:480px;max-height:480px;object-fit:contain;border-radius:14px}.category-grants{display:flex;gap:16px;flex-wrap:wrap;margin:16px 0}.category-grants label{display:flex;align-items:center;gap:8px;min-height:44px}.category-grants input{width:auto}.pre-wrap{white-space:pre-wrap}.settings-section form .field{margin-bottom:16px}
-:root { --social-accent: #adc4a3; }
-.cloud-friends { margin-top: 24px; }
-.social-tabs { display:flex;gap:8px;overflow-x:auto;padding:8px 0 18px; }
-.social-tabs .button { flex-shrink:0;min-height:44px; }
-.social-connection { display:flex;gap:12px;align-items:center;justify-content:space-between; }
-.social-person,.social-post-meta { display:flex;gap:12px;align-items:center; }
-.social-avatar { display:grid;place-items:center;flex-shrink:0;width:42px;height:42px;border-radius:14px;background:#303d31;color:#d2e1c9;font-size:18px; }
-.social-id { display:block;overflow-wrap:anywhere; }
-.social-person > div { min-width:0; }
-.social-empty { padding:28px 12px;text-align:center;color:var(--muted,#a8b1a8); }
-.social-empty > span { font-size:38px;color:var(--social-accent); }
-.social-post-meta small { display:block;margin-top:4px; }
-.social-post h3 { margin-top:18px; }
-.social-error { color:#ecb4a4; }
-.cloud-friends .settings-section { margin-bottom:18px; }
-.cloud-friends progress { width:100%;accent-color:var(--social-accent); }
-.cloud-friends .friend-card { overflow-wrap:anywhere; }
-@media(max-width:600px){.social-connection{align-items:flex-start}.cloud-friends .settings-buttons{gap:8px}.social-tabs{margin-right:-4px}.cloud-friends .field{min-width:0}.cloud-friends .button{min-height:44px}}
+/* Native collection controls share the existing settings rhythm. */
+.collector-panel{margin-bottom:24px}.collection-summary{padding:20px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}.pre-wrap{white-space:pre-wrap}.settings-section form .field{margin-bottom:16px}
 
 /* Material inbox and confirmed topic history have deliberately different layouts. */
 .material-inbox{display:flex;align-items:center;justify-content:space-between;gap:20px;padding:22px;margin-bottom:22px}

@@ -2,7 +2,7 @@
 import {requestScope} from './request-scope.mjs';
 export const BETA_ID='beta-analytics-v1';
 // prepare-web.mjs rewrites this line from package.json at build time; check:source guards drift.
-export const APP_VERSION='0.8.9';
+export const APP_VERSION='0.9.0';
 export const BETA_CONFIG=Object.freeze({endpoint:'https://shiri-dev-d1g1nxh7rf5cb832f-1502970882.ap-shanghai.app.tcloudbase.com/shiri-telemetry'});
 export const EVENTS=['first_save','subsequent_save','report_view','friend_view','sync_error','app_open','auth_set'];
 const SESSION_GAP=30*60*1000;

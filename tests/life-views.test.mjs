@@ -25,8 +25,8 @@ test('batch UI offers restore/undo and hidden candidates do not leak into daily 
   s.showExcluded=true;assert.match(views.library(s),/batch-restore/);
 });
 
-test('material sync error and retry are accessible without resaving the record',()=>{
+test('records are local-only with no friends, sharing or sync controls',()=>{
  const s=state();s.data.records[0]={...s.data.records[0],kind:'moment',visibility:'friends',cloudSync:{state:'pending',error:'照片服务失败 <unsafe>',stage:'upload',errorStatus:502}};
- const html=views.library(s);assert.match(html,/同步失败/);assert.match(html,/data-action="retry-cloud-sync"/);
- const form=views.recordForm(s,s.data.records[0],null);assert.match(form,/照片服务失败 &lt;unsafe&gt;/);assert.match(form,/上传照片/);
+ const html=views.library(s);assert.doesNotMatch(html,/retry-cloud-sync|同步失败|待同步/);
+ const form=views.recordForm(s,s.data.records[0],null);assert.doesNotMatch(form,/record-sharing|visibility|recordKind|好友|可见范围/);
 });

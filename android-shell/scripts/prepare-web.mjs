@@ -5,7 +5,6 @@ import {pipeline} from 'node:stream/promises';
 import {createGunzip} from 'node:zlib';
 import {resolve,join,dirname} from 'node:path';
 import {build} from 'esbuild';
-import {SOCIAL_API} from '../../src/social-config.mjs';
 import {MEDIA_API} from '../../src/cloudbase-social-config.mjs';
 import {ASSISTANT_CONFIG} from '../../src/life-assistant.mjs';
 import {CLOUDBASE} from '../../src/cloudbase-config.mjs';
@@ -24,7 +23,7 @@ if(profile==='debug'){
 await mkdir(out,{recursive:true});
 // Public endpoint only, compiled into the APK. No token or server secret is bundled.
 const nativeAssets=platform==='android'?join(shell,'android/app/src/main/assets'):null;
-if(nativeAssets){await mkdir(nativeAssets,{recursive:true});await writeFile(join(nativeAssets,'shiri-cloud.json'),JSON.stringify({api:SOCIAL_API}));}
+if(nativeAssets){await mkdir(nativeAssets,{recursive:true});await writeFile(join(nativeAssets,'shiri-cloud.json'),JSON.stringify({}));}
 const files = ['index.html','life.css','life-app.mjs','favicon.svg','manifest.webmanifest','sw.js',
   'README.md','docs/local-ai.md','docs/life-product.md','docs/life-storage.md','docs/mobile-use.md',
   'docs/国内上线注册指引.md','docs/friends-autocollect.md','docs/cloudbase-deployment.md','docs/cloudbase-social-deployment.md','docs/DEPLOY_NICKNAME_SEARCH.md',
@@ -58,8 +57,7 @@ await writeFile(join(out,'shiri-build-profile.json'),JSON.stringify({profile}));
 if(dev){
   await writeFile(join(out,'src/cloudbase-config.mjs'),`export const CLOUDBASE=Object.freeze(${JSON.stringify(dev.cloud)});\n`);
   await writeFile(join(out,'src/cloudbase-social-config.mjs'),`export const MEDIA_API=${JSON.stringify(dev.media)};\n`);
-  await writeFile(join(out,'src/social-config.mjs'),"export const SOCIAL_API='';\n");
-  if(nativeAssets)await writeFile(join(nativeAssets,'shiri-cloud.json'),'{"api":""}');
+  if(nativeAssets)await writeFile(join(nativeAssets,'shiri-cloud.json'),'{}');
   await writeFile(join(out,'src/life-assistant.mjs'),replaceAssistantConfig(await readFile(join(out,'src/life-assistant.mjs'),'utf8'),dev.ai));
 }
 // AAPT automatically expands .gz assets and strips the extension. Prepare explicit
@@ -87,7 +85,7 @@ if(dev){
   // either one silently blocks every request before JS can report an error.
   const origins=[];
   if(CLOUDBASE.envId)origins.push(validateCloudConfig(CLOUDBASE));
-  for(const raw of [SOCIAL_API,MEDIA_API,ASSISTANT_CONFIG.endpoint]){
+  for(const raw of [MEDIA_API,ASSISTANT_CONFIG.endpoint]){
     if(!raw)continue;
     const u=new URL(raw);
     if(u.protocol!=='https:'||u.username||u.password||u.search||u.hash)throw Error('Production API requires a credential-free HTTPS URL');

@@ -9,7 +9,6 @@
     "check:source": "node scripts/check-team-source.mjs",
     "check:assets": "node scripts/check-local-assets.mjs",
     "test:browser:chat": "node scripts/verify-chat-compat.mjs",
-    "test:browser:friends": "node scripts/verify-friend-gallery.mjs",
     "test:browser:record": "node scripts/verify-ux-phase1.mjs",
     "demo": "node demo/server.mjs",
     "build:demo": "node scripts/build-demo.mjs",
@@ -23,6 +22,6 @@
   "engines": {
     "node": ">=22.0.0"
   },
-  "version": "0.8.9",
+  "version": "0.9.0",
   "license": "MIT"
 }
